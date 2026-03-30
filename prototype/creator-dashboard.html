@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>创作者数据看板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0d0d14;color:#fff;min-height:100vh;}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
+
+.topbar{height:44px;background:#0a0a10;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;padding:0 16px;gap:12px;}
+.topbar .back{color:rgba(255,255,255,.5);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px;transition:color .2s;}
+.topbar .back:hover{color:#fff;}
+.topbar .title{font-size:13px;font-weight:600;color:#fff;flex:1;}
+.topbar .refresh{padding:5px 12px;border-radius:7px;font-size:11px;color:rgba(255,255,255,.4);background:rgba(255,255,255,.05);cursor:pointer;transition:all .2s;}
+.topbar .refresh:hover{background:rgba(255,255,255,.1);color:#fff;}
+
+.container{max-width:1100px;margin:0 auto;padding:24px 20px;}
+
+/* Creator Profile */
+.creator-profile{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;}
+.creator-profile .avatar{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#6c5ce7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.creator-profile .info h2{font-size:18px;font-weight:700;}
+.creator-profile .info .meta{font-size:11px;color:rgba(255,255,255,.35);margin-top:2px;}
+.creator-profile .level{margin-left:auto;text-align:right;}
+.creator-profile .level .lv{font-size:22px;font-weight:700;background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.creator-profile .level .lv-label{font-size:9px;color:rgba(255,255,255,.3);}
+.creator-profile .level .xp-bar{width:80px;height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:4px;overflow:hidden;}
+.creator-profile .level .xp-fill{height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:2px;width:72%;}
+
+/* Summary Cards */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.sum-card{padding:18px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;position:relative;overflow:hidden;transition:all .2s;}
+.sum-card:hover{border-color:rgba(108,92,231,.3);background:rgba(108,92,231,.05);}
+.sum-card .sc-icon{position:absolute;top:12px;right:14px;font-size:20px;opacity:.3;}
+.sum-card .sc-val{font-size:28px;font-weight:700;margin-bottom:2px;}
+.sum-card .sc-val.purple{color:#a78bfa;}
+.sum-card .sc-val.green{color:#4ade80;}
+.sum-card .sc-val.blue{color:#60a5fa;}
+.sum-card .sc-val.gold{color:#fbbf24;}
+.sum-card .sc-label{font-size:11px;color:rgba(255,255,255,.35);}
+.sum-card .sc-trend{font-size:10px;margin-top:6px;display:flex;align-items:center;gap:3px;}
+.sc-trend.up{color:#4ade80;}
+.sc-trend.down{color:#ef4444;}
+
+/* Time filter */
+.time-filter{display:flex;gap:4px;margin-bottom:20px;}
+.tf-btn{padding:6px 14px;border-radius:8px;font-size:11px;font-weight:500;background:rgba(255,255,255,.04);color:rgba(255,255,255,.35);cursor:pointer;transition:all .2s;}
+.tf-btn.on{background:rgba(108,92,231,.15);color:#a78bfa;}
+.tf-btn:hover:not(.on){background:rgba(255,255,255,.08);}
+
+/* Chart area */
+.charts{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;}
+.chart-card h3{font-size:13px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+.chart-card h3 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.chart-card h3 .live-text{font-size:9px;color:#4ade80;font-weight:500;}
+/* Mini bar chart */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#6c5ce7,#4c3fb0);transition:height .5s ease;min-height:2px;}
+.bar-label{font-size:8px;color:rgba(255,255,255,.25);}
+.bar-val{font-size:8px;color:rgba(255,255,255,.45);font-weight:600;}
+/* Donut */
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:20px;padding:10px 0;}
+.donut{width:100px;height:100px;border-radius:50%;background:conic-gradient(#6c5ce7 0% 42%,#a855f7 42% 68%,#ec4899 68% 85%,rgba(255,255,255,.1) 85% 100%);display:flex;align-items:center;justify-content:center;position:relative;}
+.donut::after{content:'';position:absolute;width:60px;height:60px;border-radius:50%;background:#0d0d14;}
+.donut .center-text{position:absolute;z-index:1;text-align:center;}
+.donut .center-text .ct-val{font-size:18px;font-weight:700;}
+.donut .center-text .ct-label{font-size:8px;color:rgba(255,255,255,.35);}
+.legend{display:flex;flex-direction:column;gap:6px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:rgba(255,255,255,.5);}
+.legend-item .dot{width:8px;height:8px;border-radius:2px;}
+
+/* Works list */
+.works-section h3{font-size:14px;font-weight:600;margin-bottom:14px;}
+.works-list{display:flex;flex-direction:column;gap:8px;}
+.work-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;transition:all .2s;cursor:pointer;}
+.work-item:hover{border-color:rgba(108,92,231,.25);background:rgba(108,92,231,.05);}
+.work-item .wi-thumb{width:52px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.work-item .wi-info{flex:1;min-width:0;}
+.work-item .wi-info h4{font-size:12px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:6px;}
+.work-item .wi-info h4 .status{font-size:8px;padding:2px 6px;border-radius:4px;font-weight:500;}
+.status-live{background:rgba(74,222,128,.15);color:#4ade80;}
+.status-review{background:rgba(251,191,36,.15);color:#fbbf24;}
+.status-draft{background:rgba(255,255,255,.06);color:rgba(255,255,255,.3);}
+.work-item .wi-info p{font-size:10px;color:rgba(255,255,255,.3);}
+.work-item .wi-stats{display:flex;gap:12px;}
+.work-item .wi-stat{text-align:center;}
+.work-item .wi-stat .ws-val{font-size:14px;font-weight:700;color:#a78bfa;}
+.work-item .wi-stat .ws-label{font-size:8px;color:rgba(255,255,255,.25);}
+.work-item .wi-trend{font-size:9px;padding:3px 8px;border-radius:6px;font-weight:600;}
+.trend-up{background:rgba(74,222,128,.1);color:#4ade80;}
+.trend-flat{background:rgba(255,255,255,.05);color:rgba(255,255,255,.3);}
+
+/* Revenue card */
+.revenue-card{background:linear-gradient(135deg,rgba(108,92,231,.15),rgba(168,85,247,.1));border:1px solid rgba(108,92,231,.2);border-radius:16px;padding:20px;margin-bottom:24px;}
+.revenue-card h3{font-size:14px;font-weight:600;margin-bottom:16px;}
+.rev-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.rev-item{text-align:center;padding:12px;background:rgba(0,0,0,.2);border-radius:12px;}
+.rev-item .rv-val{font-size:22px;font-weight:700;color:#fbbf24;}
+.rev-item .rv-label{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px;}
+.rev-item .rv-sub{font-size:9px;color:rgba(255,255,255,.2);margin-top:4px;}
+.rev-actions{display:flex;gap:8px;margin-top:14px;}
+.rev-btn{flex:1;padding:10px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;}
+.rev-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.rev-secondary{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);}
+
+/* Real-time notification */
+.rt-notification{position:fixed;bottom:20px;right:20px;background:rgba(17,17,25,.95);border:1px solid rgba(74,222,128,.3);backdrop-filter:blur(12px);border-radius:14px;padding:14px 18px;display:none;align-items:center;gap:12px;z-index:100;animation:slideInRight .4s ease;max-width:320px;}
+@keyframes slideInRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.rt-notification.show{display:flex;}
+.rt-notification .rtn-icon{width:36px;height:36px;border-radius:10px;background:rgba(74,222,128,.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.rt-notification .rtn-text h4{font-size:12px;font-weight:600;color:#4ade80;}
+.rt-notification .rtn-text p{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;}
+.rt-notification .rtn-close{font-size:14px;color:rgba(255,255,255,.2);cursor:pointer;margin-left:8px;}
+
+/* Achievements */
+.achievements{display:flex;gap:8px;margin-bottom:24px;overflow-x:auto;padding-bottom:4px;}
+.achievement{padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;text-align:center;min-width:90px;flex-shrink:0;cursor:pointer;transition:all .2s;}
+.achievement:hover{border-color:rgba(108,92,231,.3);}
+.achievement .ach-icon{font-size:24px;margin-bottom:4px;}
+.achievement .ach-name{font-size:9px;color:rgba(255,255,255,.4);font-weight:500;}
+.achievement .ach-val{font-size:10px;color:#a78bfa;font-weight:600;margin-top:2px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="back">← 返回</a>
+  <span class="title">📊 创作者数据看板</span>
+  <span class="refresh" onclick="simulateRefresh()">🔄 刷新数据</span>
+</div>
+
+<div class="container">
+  <!-- Creator Profile -->
+  <div class="creator-profile">
+    <div class="avatar">👤</div>
+    <div class="info">
+      <h2>RuoSong</h2>
+      <div class="meta">ID: 20260328 · 加入 32 天 · 5 个作品</div>
+    </div>
+    <div class="level">
+      <div class="lv">Lv.15</div>
+      <div class="lv-label">创造者</div>
+      <div class="xp-bar"><div class="xp-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Achievements -->
+  <div class="achievements">
+    <div class="achievement"><div class="ach-icon">🏆</div><div class="ach-name">首次发布</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">🔥</div><div class="ach-name">百人游玩</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">⭐</div><div class="ach-name">千人游玩</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">💎</div><div class="ach-name">万人游玩</div><div class="ach-val">12,580 / 10,000</div></div>
+    <div class="achievement"><div class="ach-icon">🤝</div><div class="ach-name">10次Fork</div><div class="ach-val">23 / 10</div></div>
+    <div class="achievement"><div class="ach-icon">💰</div><div class="ach-name">首笔收益</div><div class="ach-val">已达成</div></div>
+    <div class="achievement" style="opacity:.4;"><div class="ach-icon">👑</div><div class="ach-name">精选推荐</div><div class="ach-val">未达成</div></div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary">
+    <div class="sum-card">
+      <div class="sc-icon">👁</div>
+      <div class="sc-val purple" id="totalPlays">12,580</div>
+      <div class="sc-label">总游玩量</div>
+      <div class="sc-trend up">↑ 23.5% 较昨日</div>
+    </div>
+    <div class="sum-card">
+      <div class="sc-icon">❤️</div>
+      <div class="sc-val green">1,842</div>
+      <div class="sc-label">总获赞</div>
+      <div class="sc-trend up">↑ 18.2% 较昨日</div>
+    </div>
+    <div class="sum-card">
+      <div class="sc-icon">🔀</div>
+      <div class="sc-val blue">23</div>
+      <div class="sc-label">被 Fork 次数</div>
+      <div class="sc-trend up">↑ 3 本周新增</div>
+    </div>
+    <div class="sum-card">
+      <div class="sc-icon">💬</div>
+      <div class="sc-val gold">356</div>
+      <div class="sc-label">评论数</div>
+      <div class="sc-trend up">↑ 12 今日新增</div>
+    </div>
+  </div>
+
+  <!-- Time filter -->
+  <div class="time-filter">
+    <div class="tf-btn" onclick="switchTime(this)">今日</div>
+    <div class="tf-btn on" onclick="switchTime(this)">近7天</div>
+    <div class="tf-btn" onclick="switchTime(this)">近30天</div>
+    <div class="tf-btn" onclick="switchTime(this)">全部</div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts">
+    <div class="chart-card">
+      <h3>📈 游玩量趋势 <span class="live"></span> <span class="live-text">实时</span></h3>
+      <div class="bar-chart">
+        <div class="bar-col"><div class="bar-val">1.2k</div><div class="bar" style="height:48%;"></div><div class="bar-label">周一</div></div>
+        <div class="bar-col"><div class="bar-val">1.8k</div><div class="bar" style="height:72%;"></div><div class="bar-label">周二</div></div>
+        <div class="bar-col"><div class="bar-val">1.5k</div><div class="bar" style="height:60%;"></div><div class="bar-label">周三</div></div>
+        <div class="bar-col"><div class="bar-val">2.1k</div><div class="bar" style="height:84%;"></div><div class="bar-label">周四</div></div>
+        <div class="bar-col"><div class="bar-val">1.9k</div><div class="bar" style="height:76%;"></div><div class="bar-label">周五</div></div>
+        <div class="bar-col"><div class="bar-val">2.5k</div><div class="bar" style="height:100%;background:linear-gradient(180deg,#4ade80,#22c55e);"></div><div class="bar-label">周六</div></div>
+        <div class="bar-col"><div class="bar-val">1.6k</div><div class="bar" style="height:64%;"></div><div class="bar-label">今天</div></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>🎮 品类分布</h3>
+      <div class="donut-wrap">
+        <div class="donut"><div class="center-text"><div class="ct-val">5</div><div class="ct-label">作品</div></div></div>
+        <div class="legend">
+          <div class="legend-item"><div class="dot" style="background:#6c5ce7;"></div> FPS 射击 42%</div>
+          <div class="legend-item"><div class="dot" style="background:#a855f7;"></div> 横版闯关 26%</div>
+          <div class="legend-item"><div class="dot" style="background:#ec4899;"></div> 社交推理 17%</div>
+          <div class="legend-item"><div class="dot" style="background:rgba(255,255,255,.1);"></div> 其他 15%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revenue -->
+  <div class="revenue-card">
+    <h3>💰 收益中心</h3>
+    <div class="rev-row">
+      <div class="rev-item">
+        <div class="rv-val">¥ 328</div>
+        <div class="rv-label">累计收益</div>
+        <div class="rv-sub">内购分成 + 广告收益</div>
+      </div>
+      <div class="rev-item">
+        <div class="rv-val">¥ 86</div>
+        <div class="rv-label">本月收益</div>
+        <div class="rv-sub">↑ 34% 较上月</div>
+      </div>
+      <div class="rev-item">
+        <div class="rv-val">¥ 200</div>
+        <div class="rv-label">可提现</div>
+        <div class="rv-sub">满 ¥100 可提现</div>
+      </div>
+    </div>
+    <div class="rev-actions">
+      <div class="rev-btn rev-primary">💳 提现到微信</div>
+      <div class="rev-btn rev-secondary">📊 收益明细</div>
+    </div>
+  </div>
+
+  <!-- Works List -->
+  <div class="works-section">
+    <h3>🎯 作品表现</h3>
+    <div class="works-list">
+      <div class="work-item">
+        <div class="wi-thumb" style="background:linear-gradient(135deg,#667eea,#764ba2);">🔫</div>
+        <div class="wi-info">
+          <h4>城市废墟FPS对战 <span class="status status-live">已上线</span></h4>
+          <p>发布于 3 天前 · FPS · 多人</p>
+        </div>
+        <div class="wi-stats">
+          <div class="wi-stat"><div class="ws-val">8,920</div><div class="ws-label">游玩</div></div>
+          <div class="wi-stat"><div class="ws-val">1,204</div><div class="ws-label">点赞</div></div>
+          <div class="wi-stat"><div class="ws-val">18</div><div class="ws-label">Fork</div></div>
+        </div>
+        <div class="wi-trend trend-up">↑ 热门</div>
+      </div>
+      <div class="work-item">
+        <div class="wi-thumb" style="background:linear-gradient(135deg,#f093fb,#f5576c);">🐺</div>
+        <div class="wi-info">
+          <h4>2D狼人杀 <span class="status status-live">已上线</span></h4>
+          <p>发布于 1 周前 · 社交推理</p>
+        </div>
+        <div class="wi-stats">
+          <div class="wi-stat"><div class="ws-val">2,850</div><div class="ws-label">游玩</div></div>
+          <div class="wi-stat"><div class="ws-val">486</div><div class="ws-label">点赞</div></div>
+          <div class="wi-stat"><div class="ws-val">5</div><div class="ws-label">Fork</div></div>
+        </div>
+        <div class="wi-trend trend-up">↑ 上升</div>
+      </div>
+      <div class="work-item">
+        <div class="wi-thumb" style="background:linear-gradient(135deg,#4facfe,#00f2fe);">🍄</div>
+        <div class="wi-info">
+          <h4>超级冒险岛 <span class="status status-review">审核中</span></h4>
+          <p>提交于 1 天前 · 横版闯关</p>
+        </div>
+        <div class="wi-stats">
+          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">游玩</div></div>
+          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">点赞</div></div>
+          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">Fork</div></div>
+        </div>
+        <div class="wi-trend trend-flat">审核中</div>
+      </div>
+      <div class="work-item">
+        <div class="wi-thumb" style="background:linear-gradient(135deg,#43e97b,#38f9d7);">🏰</div>
+        <div class="wi-info">
+          <h4>方块建造世界 <span class="status status-live">已上线</span></h4>
+          <p>发布于 2 周前 · 沙盒</p>
+        </div>
+        <div class="wi-stats">
+          <div class="wi-stat"><div class="ws-val">810</div><div class="ws-label">游玩</div></div>
+          <div class="wi-stat"><div class="ws-val">152</div><div class="ws-label">点赞</div></div>
+          <div class="wi-stat"><div class="ws-val">0</div><div class="ws-label">Fork</div></div>
+        </div>
+        <div class="wi-trend trend-flat">稳定</div>
+      </div>
+      <div class="work-item" style="opacity:.5;">
+        <div class="wi-thumb" style="background:rgba(255,255,255,.05);">📝</div>
+        <div class="wi-info">
+          <h4>未命名项目 <span class="status status-draft">草稿</span></h4>
+          <p>最近编辑 5 分钟前</p>
+        </div>
+        <div class="wi-stats"></div>
+        <div class="wi-trend trend-flat">草稿</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Real-time notification -->
+<div class="rt-notification" id="rtNotif">
+  <div class="rtn-icon">🎉</div>
+  <div class="rtn-text">
+    <h4 id="rtnTitle">+12 新增游玩</h4>
+    <p id="rtnDesc">「城市废墟FPS对战」刚刚被 3 位新玩家体验</p>
+  </div>
+  <span class="rtn-close" onclick="closeNotif()">✕</span>
+</div>
+
+<script>
+function switchTime(el) {
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// Simulate real-time data updates
+const notifications = [
+  { icon: '🎉', title: '+12 新增游玩', desc: '「城市废墟FPS对战」刚刚被 3 位新玩家体验' },
+  { icon: '❤️', title: '+5 新增点赞', desc: '「2D狼人杀」获得了 5 个新点赞' },
+  { icon: '💬', title: '新评论', desc: 'admin123423: "这个游戏太好玩了！地图设计很棒"' },
+  { icon: '🔀', title: '被 Fork 了！', desc: 'GameMaster 基于你的「城市废墟FPS对战」创建了新项目' },
+  { icon: '📈', title: '流量上升', desc: '「城市废墟FPS对战」进入今日热门 Top 10' },
+  { icon: '💰', title: '收益到账', desc: '今日广告收益 ¥2.50 已到账' },
+];
+
+let notifIdx = 0;
+function showNotif() {
+  const n = notifications[notifIdx % notifications.length];
+  notifIdx++;
+  const el = document.getElementById('rtNotif');
+  el.querySelector('.rtn-icon').textContent = n.icon;
+  document.getElementById('rtnTitle').textContent = n.title;
+  document.getElementById('rtnDesc').textContent = n.desc;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+function closeNotif() {
+  document.getElementById('rtNotif').classList.remove('show');
+}
+
+// Auto show notifications
+setTimeout(showNotif, 3000);
+setInterval(showNotif, 8000);
+
+// Simulate play count increment
+let playCount = 12580;
+setInterval(() => {
+  playCount += Math.floor(Math.random() * 5) + 1;
+  document.getElementById('totalPlays').textContent = playCount.toLocaleString();
+}, 5000);
+
+function simulateRefresh() {
+  playCount += Math.floor(Math.random() * 20) + 5;
+  document.getElementById('totalPlays').textContent = playCount.toLocaleString();
+  showNotif();
+}
+</script>
+
+</body>
+</html>

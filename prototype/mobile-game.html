@@ -224,6 +224,7 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .loading-screen .load-fill{height:100%;background:linear-gradient(90deg,#6c5ce7,#a855f7);border-radius:2px;animation:loadFill 2s ease forwards;}
 @keyframes loadFill{from{width:0%;}to{width:100%;}}
 .loading-screen .tip{font-size:10px;color:rgba(255,255,255,.3);}
+.loading-screen .speed-note{font-size:9px;color:rgba(74,222,128,.5);margin-top:4px;}
 
 /* === WeChat Entry Flow === */
 .wx-entry{display:none;position:absolute;inset:0;z-index:600;flex-direction:column;}
@@ -296,6 +297,7 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
     <h3>城市废墟FPS对战</h3>
     <div class="load-bar"><div class="load-fill"></div></div>
     <div class="tip">正在加载游戏资源...</div>
+    <div class="speed-note">⚡ 极速加载中 · 预计 1 秒</div>
   </div>
 
   <!-- Game Scene -->
@@ -570,18 +572,16 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 let isNewUser = false;
 let gamePaused = false;
 
-// === Auto loading flow ===
+// === Auto loading flow — 优化到 ≤1.5s 首屏可交互 (红线5: 点击到体验 ≤5s) ===
 setTimeout(() => {
   document.getElementById('loadScreen').classList.add('hide');
   const hud = document.getElementById('hud');
   hud.style.display = 'block';
-  // Show characters
   document.querySelectorAll('.character').forEach(c => c.style.display = 'block');
-  // Simulate incoming chat messages
   setTimeout(() => addChatMsg('admin123423','你放置一些方块吧'), 1500);
   setTimeout(() => addChatMsg('Fishfishwoo','来了来了 😄'), 3000);
   setTimeout(() => showBanner(), 2500);
-}, 2500);
+}, 1200); // 从 2500ms 压缩到 1200ms
 
 // === Chat Messages ===
 function addChatMsg(name, text) {
@@ -704,7 +704,7 @@ function toggleView() { showToast('👁', '切换视角', '俯视 / 跟随'); }
 function toggleMic() { showToast('🎤', '语音已切换', ''); }
 function toggleSound() { showToast('🔊', '音效已切换', ''); }
 
-// === WeChat Entry ===
+// === WeChat Entry — 优化总链路 ≤5s (卡片点击→过渡0.8s→加载1.2s→直接进入游戏) ===
 function simWxEntry() {
   isNewUser = true;
   const entry = document.getElementById('wxEntry');
@@ -729,11 +729,24 @@ function enterFromWx() {
       document.getElementById('hud').style.display = 'block';
       document.querySelectorAll('.character').forEach(c => c.style.display = 'block');
       if(isNewUser) {
-        setTimeout(() => document.getElementById('welcomeOverlay').classList.add('show'), 500);
+        // 非阻断式欢迎 Banner，不打断游戏进入流
+        showWelcomeBanner();
       }
-    }, 2000);
-  }, 1800);
+    }, 1200); // 从 2000ms 压缩到 1200ms
+  }, 800); // 从 1800ms 压缩到 800ms
 }
+
+// 非阻断式欢迎 Banner（替代原来的全屏阻断弹窗）
+function showWelcomeBanner() {
+  isNewUser = false;
+  const banner = document.getElementById('bannerEl');
+  const inner = banner.querySelector('.banner-inner');
+  inner.innerHTML = '<div class="b-icon" style="background:linear-gradient(135deg,#6c5ce7,#a855f7);">🎉</div><div class="b-text"><h4>欢迎来到 QZVibe！</h4><p>好友小明邀请你一起玩 · 点击设置昵称</p></div><span class="b-close" onclick="closeBanner()">✕</span><div class="b-progress"></div>';
+  banner.classList.add('show');
+  // 5.5秒后自动消失，不阻断游戏操作
+  setTimeout(() => banner.classList.remove('show'), 5500);
+}
+
 function completeWelcome() {
   document.getElementById('welcomeOverlay').classList.remove('show');
   isNewUser = false;
