@@ -611,7 +611,30 @@ function selTpl(el, type) {
   // NOT auto-sending — user can edit first
 }
 
-// === Chat ===
+// === AI Multi-turn Conversation System ===
+let conversationRound = 0;
+let pendingContext = {};
+
+const aiClarifyQuestions = {
+  fps: [
+    '收到！FPS 游戏有很多方向可以走，让我先了解几个关键点 🤔\n\n🗺️ **场景风格**：你想要什么样的环境？\n① 城市废墟（现代战场）\n② 太空站（科幻风）\n③ 中世纪城堡\n④ 其他（请描述）\n\n直接输入数字或描述即可！',
+    '好的！再确认一下玩法细节：\n\n👥 **对战模式**：\n① 团队对抗（5v5）\n② 大逃杀（多人生存）\n③ 自由混战\n④ 合作闯关（PvE）\n\n🎮 **特色机制**（可多选）：\n• 道具系统\n• 载具\n• 建造\n• 技能系统\n\n告诉我你的偏好，或者说「都行，你来定」我帮你搭配 😎',
+    '完美！我已经理解了你的需求 ✨\n\n📋 **生成方案确认**：\n• 类型：FPS 多人射击\n• 场景：{scene}\n• 模式：{mode}\n• 预计生成时间：约 10 秒\n\n如果没问题，我这就开始生成！\n或者你还想补充什么？'
+  ],
+  general: [
+    '有意思的想法！💡 让我先理解你的核心诉求：\n\n🎯 **核心玩法**：你最希望玩家体验到什么？\n• 紧张刺激的对抗？\n• 轻松有趣的休闲？\n• 烧脑的策略思考？\n• 社交互动的乐趣？\n\n简单描述一下，帮我更好地理解你的想法 😊',
+    '明白了！再帮我确认一下：\n\n🎨 **美术风格偏好**：\n① 像素风（复古可爱）\n② 卡通风（色彩明亮）\n③ 写实风（沉浸感强）\n④ 你来定（AI 推荐）\n\n📱 **目标场景**：\n• 碎片时间（1-3分钟一局）\n• 中等时长（10-15分钟）\n• 深度体验（30分钟+）'
+  ]
+};
+
+const aiProactiveSuggestions = [
+  '💡 **AI 建议**：检测到你的游戏是多人对战类型，要不要加一个「好友排行榜」？能大幅提升社交传播和留存。',
+  '💡 **AI 建议**：目前场景中的建筑物比较少，我可以帮你增加一些掩体和战术点位，让对战更有策略性。需要吗？',
+  '💡 **AI 建议**：我注意到还没有设置「胜利条件」，推荐几种：\n① 先到 10 击杀获胜\n② 限时 3 分钟积分最高\n③ 末位淘汰赛\n要选哪种？还是你有其他想法？',
+  '💡 **AI 建议**：这个玩法很适合加一个简单的「新手引导关」，帮新玩家快速上手。我帮你自动生成一个？',
+  '🎯 **优化建议**：当前游戏首屏加载预估 4.2 秒，符合 5 秒红线。如果你想进一步优化，我可以帮你压缩资源。'
+];
+
 function sendMsg() {
   if(generating) return;
   const input = document.getElementById('chatInput');
@@ -620,17 +643,79 @@ function sendMsg() {
   input.value = ''; input.style.height = '38px';
   addMsg('u', text);
   markUnsaved();
+
   if(!generated) {
-    showTyping();
-    setTimeout(() => { hideTyping(); addMsg('a', '好的，我来分析你的需求并开始生成游戏 🎮\n\n正在为你创建：\n• 场景地图与环境\n• 角色与 Avatar 投射\n• 玩法逻辑与交互\n• UI 界面\n\n请稍等片刻...'); startGeneration(); }, 1200);
+    handlePreGenerationChat(text);
   } else {
-    showTyping(); disableInput(true);
-    setTimeout(() => { hideTyping(); addMsg('a', '收到！正在调整中... ✨'); }, 800);
-    setTimeout(() => {
-      addMsg('a', '已完成调整 ✅\n\n修改内容：\n• ' + text.slice(0,30) + (text.length>30?'...':'') + '\n\n预览已更新，继续告诉我还需要怎么改。');
-      disableInput(false); addVersion('调整: ' + text.slice(0,20));
-    }, 2500);
+    handlePostGenerationChat(text);
   }
+}
+
+function handlePreGenerationChat(text) {
+  const isFps = /fps|射击|枪战|对战/.test(text.toLowerCase());
+  const isQuickConfirm = /^[1-4]$|都行|开始|生成|没问题|确认|就这样/.test(text);
+
+  if(conversationRound === 0) {
+    showTyping();
+    conversationRound = 1;
+    pendingContext.type = isFps ? 'fps' : 'general';
+    const questions = isFps ? aiClarifyQuestions.fps : aiClarifyQuestions.general;
+    setTimeout(() => { hideTyping(); addMsg('a', questions[0]); }, 900);
+  } else if(conversationRound === 1) {
+    showTyping();
+    conversationRound = 2;
+    pendingContext.scene = text;
+    const questions = aiClarifyQuestions[pendingContext.type] || aiClarifyQuestions.general;
+    if(questions[1]) {
+      setTimeout(() => { hideTyping(); addMsg('a', questions[1]); }, 800);
+    } else {
+      setTimeout(() => { hideTyping(); confirmAndGenerate(); }, 800);
+    }
+  } else if(conversationRound === 2) {
+    showTyping();
+    conversationRound = 3;
+    pendingContext.mode = text;
+    const scene = pendingContext.scene || '城市废墟';
+    const mode = text || '团队对抗';
+    const confirmMsg = '完美！我已经理解了你的需求 ✨\n\n📋 **生成方案确认**：\n• 类型：' + (pendingContext.type==='fps'?'FPS 多人射击':'自定义游戏') + '\n• 场景：' + scene + '\n• 玩法：' + mode + '\n• 预计生成时间：约 10 秒\n\n如果没问题，我这就开始生成！🚀\n或者你还想补充什么？';
+    setTimeout(() => { hideTyping(); addMsg('a', confirmMsg); }, 700);
+  } else {
+    confirmAndGenerate();
+  }
+}
+
+function confirmAndGenerate() {
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    addMsg('a', '收到！正在为你生成游戏 🎮\n\n我会依次完成：\n• 分析游戏描述 → 生成场景 → 创建角色 → 配置玩法 → 渲染预览\n\n请稍等片刻...');
+    startGeneration();
+  }, 600);
+}
+
+function handlePostGenerationChat(text) {
+  showTyping(); disableInput(true);
+  const isQuestion = /\?|？|怎么|如何|能不能|可以/.test(text);
+
+  setTimeout(() => { hideTyping(); addMsg('a', '收到！正在调整中... ✨'); }, 800);
+
+  setTimeout(() => {
+    let response = '已完成调整 ✅\n\n修改内容：\n• ' + text.slice(0,30) + (text.length>30?'...':'') + '\n\n预览已更新。';
+
+    if(isQuestion) {
+      response = '好问题！😊 关于「' + text.slice(0,20) + '」：\n\n当然可以！我来帮你实现。';
+    }
+
+    addMsg('a', response);
+    disableInput(false);
+    addVersion('调整: ' + text.slice(0,20));
+
+    // AI proactive suggestion after adjustment
+    setTimeout(() => {
+      const suggestion = aiProactiveSuggestions[Math.floor(Math.random() * aiProactiveSuggestions.length)];
+      addMsg('a', suggestion);
+    }, 2000);
+  }, 2200);
 }
 function addMsg(type, text) {
   const msgs = document.getElementById('msgs');
@@ -749,7 +834,7 @@ function goPub() {
   if(!selected.length) { showToast('请选择至少一个发布渠道'); return; }
   closePub();
   showToast('🚀 已提交发布！审核预计 1-2 个工作日');
-  addMsg('a', '🚀 发布申请已提交！\n\n• 审核预计 1-2 个工作日\n• 通过后将自动上线\n• 你可以在项目管理中查看发布状态');
+  addMsg('a', '🚀 发布申请已提交！\n\n• 审核预计 1-2 个工作日\n• 通过后将自动上线\n• 📊 前往「创作者数据看板」查看实时数据和收益\n• 你可以在项目管理中查看发布状态');
 }
 
 // === Misc ===
