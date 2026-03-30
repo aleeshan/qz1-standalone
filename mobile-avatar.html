@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>移动端 - Avatar 编辑系统 v2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#1a1a2e;color:#333;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.12);border-radius:2px;}
+
+.back-link{position:fixed;top:20px;left:20px;color:rgba(255,255,255,.5);font-size:13px;text-decoration:none;z-index:999;background:rgba(0,0,0,.5);padding:6px 14px;border-radius:8px;}
+.back-link:hover{color:#fff;}
+.page-title{position:fixed;top:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:rgba(255,255,255,.6);z-index:999;}
+.nav-btns{position:fixed;top:20px;right:20px;display:flex;gap:8px;z-index:999;}
+.nav-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);text-decoration:none;transition:all .2s;}
+.nav-btn:hover{background:rgba(255,255,255,.2);color:#fff;}
+
+.phone{width:375px;height:812px;background:#f0f2f5;border-radius:44px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 3px #ddd;display:flex;flex-direction:column;}
+.phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#000;border-radius:0 0 18px 18px;z-index:200;}
+.phone .status-bar{position:absolute;top:0;left:0;right:0;height:44px;z-index:150;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11px;font-weight:600;color:#000;}
+
+.av-topbar{margin-top:44px;height:48px;display:flex;align-items:center;padding:0 14px;gap:8px;background:#fff;border-bottom:1px solid #eee;flex-shrink:0;z-index:10;}
+.av-topbar .back-btn{font-size:22px;color:#333;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;}
+.av-topbar .back-btn:hover{background:rgba(0,0,0,.05);}
+.av-topbar h2{font-size:16px;font-weight:700;color:#333;display:flex;align-items:center;gap:6px;}
+.av-topbar .spacer{flex:1;}
+.av-topbar .gear{width:34px;height:34px;border-radius:10px;background:#f5f5f7;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;}
+
+/* ====== Avatar展示区 - 修复#3#4#5#6#7 ====== */
+.avatar-display{height:300px;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;transition:background .4s;padding-bottom:38px;}
+.bg-0{background:linear-gradient(180deg,#e8ecf1,#dde2ea);}
+.bg-1{background:linear-gradient(180deg,#d4f1d4,#b8e6b8);}
+.bg-2{background:linear-gradient(180deg,#fde2e4,#fbc2c4);}
+.bg-3{background:linear-gradient(180deg,#2a2a4a,#1a1a2e);}
+
+/* 背景切换按钮 - 修复#6 */
+.bg-switcher{position:absolute;top:10px;right:10px;display:flex;gap:5px;z-index:10;}
+.bg-dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.5);cursor:pointer;transition:all .2s;}
+.bg-dot:hover{transform:scale(1.15);}
+.bg-dot.on{border-color:#6c5ce7;box-shadow:0 0 0 2px #6c5ce7;}
+
+/* 翻转标签 */
+.flip-label{position:absolute;top:10px;left:10px;font-size:10px;color:#999;background:rgba(255,255,255,.7);padding:3px 8px;border-radius:6px;z-index:10;transition:opacity .3s;}
+
+/* 修复#5 - 协调比例 + 修复#7 idle动画 */
+.avatar-char{position:relative;width:160px;height:240px;transition:transform .5s;transform-origin:center center;}
+.avatar-char.flipped{transform:scaleX(-1);}
+@keyframes idle-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.avatar-char{animation:idle-breathe 3s ease-in-out infinite;}
+.avatar-char.flipped{animation:none;transform:scaleX(-1);}
+
+/* 修复#5 - 更协调的比例 */
+.av-head{width:64px;height:64px;border-radius:50%;position:absolute;top:8px;left:50%;transform:translateX(-50%);border:2px solid #FFCC80;z-index:2;transition:background .3s;}
+.av-hair{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:78px;height:48px;border-radius:38px 38px 10px 10px;z-index:3;transition:all .3s;}
+.av-bangs{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:56px;height:18px;border-radius:28px;z-index:4;transition:all .3s;}
+.av-strand{position:absolute;top:-18px;left:50%;transform:translateX(-3px) rotate(-8deg);width:8px;height:18px;border-radius:4px 4px 2px 2px;z-index:5;transition:all .3s;}
+.av-eyes{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:5;}
+@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(0.1)}}
+.av-eye{width:11px;height:13px;border-radius:50%;position:relative;border:1px solid #3a7bc8;animation:blink 4s ease-in-out infinite;transition:background .3s;}
+.av-eye::after{content:'';position:absolute;top:2px;right:2px;width:4px;height:4px;background:#fff;border-radius:50%;}
+.av-mouth{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:8px;height:5px;background:#e88;border-radius:0 0 6px 6px;z-index:5;}
+.av-scarf{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:18px;height:18px;background:#cc4444;border-radius:0 0 4px 4px;z-index:2;}
+.av-jacket{position:absolute;top:68px;left:50%;transform:translateX(-50%);width:64px;height:58px;border-radius:10px 10px 4px 4px;z-index:1;border:1px solid rgba(255,255,255,.08);transition:background .3s;}
+.av-body{position:absolute;top:68px;left:50%;transform:translateX(-50%);width:54px;height:54px;border-radius:8px 8px 4px 4px;z-index:0;transition:background .3s;}
+/* 手臂 */
+.av-arms{position:absolute;top:74px;left:50%;transform:translateX(-50%);width:86px;display:flex;justify-content:space-between;z-index:0;}
+.av-arm{width:12px;height:44px;border-radius:6px 6px 8px 8px;transition:background .3s;}
+.av-arm-l{transform:rotate(4deg);}
+.av-arm-r{transform:rotate(-4deg);}
+.av-hands{position:absolute;top:114px;left:50%;transform:translateX(-50%);width:92px;display:flex;justify-content:space-between;z-index:0;}
+.av-hand{width:14px;height:14px;border-radius:50%;transition:background .3s;}
+.av-bag{display:none;position:absolute;top:78px;right:18px;width:24px;height:34px;background:#444;border-radius:6px;z-index:0;border:1px solid #555;}
+.av-legs{position:absolute;top:126px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:1;}
+.av-leg{width:20px;height:56px;border-radius:4px 4px 6px 6px;transition:background .3s;}
+.av-shoes{position:absolute;top:180px;left:50%;transform:translateX(-50%);display:flex;gap:10px;}
+.av-shoe{width:26px;height:13px;border-radius:4px 10px 4px 4px;transition:background .3s;}
+
+/* ====== 编辑面板 ====== */
+.edit-area{flex:1;display:flex;overflow:hidden;background:#fff;border-top:1px solid #eee;}
+.cat-tabs{width:60px;background:#f5f5f7;display:flex;flex-direction:column;padding:4px 0;flex-shrink:0;border-right:1px solid #eee;overflow-y:auto;}
+.cat-tab{padding:8px 0;text-align:center;font-size:9px;font-weight:500;color:#999;cursor:pointer;transition:all .2s;position:relative;border-left:3px solid transparent;flex-shrink:0;}
+.cat-tab:hover{color:#666;background:rgba(0,0,0,.02);}
+.cat-tab.on{color:#6c5ce7;font-weight:700;background:#fff;border-left-color:#6c5ce7;}
+.cat-tab .ci{font-size:16px;margin-bottom:2px;display:block;}
+.opts-panel{flex:1;overflow-y:auto;padding:12px 14px;}
+.sub-title{font-size:11px;font-weight:600;color:#333;margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.sub-section{margin-bottom:16px;}
+
+/* 修复#8 - 缩略图网格代替Emoji */
+.item-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.item{aspect-ratio:1;border-radius:12px;background:#f5f5f7;border:2px solid transparent;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#888;overflow:hidden;position:relative;}
+.item:hover{border-color:rgba(108,92,231,.2);background:#f0eeff;}
+.item.sel{border-color:#6c5ce7;background:#ede9fe;box-shadow:0 0 0 1px rgba(108,92,231,.2);}
+.item .thumb{width:100%;height:70%;display:flex;align-items:center;justify-content:center;position:relative;}
+.item .thumb-label{font-size:9px;color:#888;margin-top:2px;font-weight:500;}
+.item.sel .thumb-label{color:#6c5ce7;}
+/* 发型缩略图 */
+.hair-thumb{width:36px;height:24px;border-radius:18px 18px 6px 6px;}
+.face-thumb{width:28px;height:28px;border-radius:50%;border:1.5px solid #FFCC80;}
+.eye-thumb{display:flex;gap:4px;}
+.eye-thumb span{width:6px;height:7px;border-radius:50%;}
+
+.item-text{font-size:12px;font-weight:600;color:#555;aspect-ratio:auto;padding:8px 0;}
+.item-text.sel{color:#6c5ce7;}
+
+/* 修复#12 - 性别选择 */
+.gender-row{display:flex;gap:8px;margin-bottom:14px;}
+.gender-btn{flex:1;padding:10px;border-radius:12px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;border:2px solid #e8e8ea;background:#f8f8fa;color:#666;transition:all .2s;}
+.gender-btn.on{border-color:#6c5ce7;background:#ede9fe;color:#6c5ce7;}
+.gender-btn:hover:not(.on){background:#eee;}
+
+/* 修复#11 - 身高/体型滑块 */
+.body-slider{margin-top:8px;}
+.body-slider label{font-size:10px;color:#666;display:block;margin-bottom:4px;}
+.body-slider input[type=range]{width:100%;-webkit-appearance:none;height:4px;background:linear-gradient(90deg,#6c5ce7,#a855f7);border-radius:2px;outline:none;}
+.body-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #6c5ce7;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;}
+.body-slider .slider-labels{display:flex;justify-content:space-between;font-size:9px;color:#aaa;margin-top:2px;}
+
+.mode-row{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;}
+.mode-btn{padding:6px 12px;border-radius:8px;font-size:10px;font-weight:600;cursor:pointer;transition:all .2s;border:1px solid #e8e8ea;}
+.mode-btn.on{background:#6c5ce7;color:#fff;border-color:#6c5ce7;}
+.mode-btn:not(.on){background:#f8f8fa;color:#666;}
+.mode-btn:not(.on):hover{background:#eee;}
+.color-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px;}
+.cdot{width:100%;aspect-ratio:1;border-radius:8px;cursor:pointer;transition:all .15s;border:2px solid transparent;}
+.cdot:hover{transform:scale(1.08);}
+.cdot.sel{border-color:#333;box-shadow:0 0 0 2px #fff,0 0 0 4px #333;}
+.spec-label{font-size:10px;color:#888;margin-bottom:4px;font-weight:500;}
+.spec-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #6c5ce7;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;}
+.spec-bar{width:100%;height:20px;border-radius:6px;cursor:pointer;margin-bottom:8px;}
+.hue-bar{background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red);}
+.sat-bar{background:linear-gradient(90deg,#fff,#6c5ce7);}
+.bri-bar{background:linear-gradient(90deg,#000,#fff);}
+.hex-row{display:flex;align-items:center;gap:6px;margin-bottom:12px;}
+.hex-row label{font-size:10px;color:#888;white-space:nowrap;}
+.hex-row input{width:72px;padding:5px 8px;border:1px solid #ddd;border-radius:6px;font-size:11px;color:#333;background:#f8f8fa;}
+.hex-row .copy{width:24px;height:24px;border-radius:6px;background:#f0f0f2;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;}
+.sl-group{margin-bottom:14px;}
+.sl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.sl-label{font-size:10px;color:#666;width:30px;flex-shrink:0;}
+.sl-minus,.sl-plus{width:24px;height:24px;border-radius:6px;background:#f0f0f2;display:flex;align-items:center;justify-content:center;font-size:14px;color:#666;cursor:pointer;flex-shrink:0;}
+.sl-minus:hover,.sl-plus:hover{background:#e8e8ea;}
+.sl-track{flex:1;position:relative;}
+.sl-track input[type=range]{width:100%;-webkit-appearance:none;height:4px;background:linear-gradient(90deg,#6c5ce7,#a855f7);border-radius:2px;outline:none;}
+.sl-track input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #6c5ce7;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;}
+.sl-val{font-size:11px;font-weight:600;color:#333;width:32px;text-align:center;background:#f5f5f7;border-radius:4px;padding:2px 0;flex-shrink:0;}
+.act-row{display:flex;gap:8px;margin-top:10px;}
+.act-btn{flex:1;padding:9px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;}
+.act-cancel{background:#f0f0f2;color:#666;}
+.act-cancel:hover{background:#e6e6e8;}
+.act-save{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.act-save:hover{box-shadow:0 4px 12px rgba(108,92,231,.3);}
+
+.av-toolbar{height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;background:#fff;border-top:1px solid #eee;}
+.tb-btn{width:50px;height:48px;border-radius:12px;background:#f5f5f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:all .15s;}
+.tb-btn:hover{background:#eee;}
+.tb-btn.active{background:#ede9fe;color:#6c5ce7;}
+.tb-btn .tb-icon{font-size:16px;}
+.tb-btn .tb-label{font-size:8px;color:#999;}
+.save-btn{flex:1;max-width:200px;height:48px;border-radius:14px;background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(108,92,231,.3);transition:all .2s;margin-left:6px;}
+.save-btn:hover{box-shadow:0 6px 20px rgba(108,92,231,.5);transform:translateY(-1px);}
+.safe-bottom{height:20px;flex-shrink:0;background:#fff;}
+
+/* 快速/进阶模式 */
+.adv-only{display:none !important;}
+body.adv-mode .adv-only{display:flex !important;}
+body.adv-mode .adv-only-block{display:block !important;}
+.adv-only-block{display:none !important;}
+/* 颜色Tab高级区折叠 */
+.color-advanced{display:none;border-top:1px solid #f0f0f2;padding-top:10px;margin-top:8px;}
+.color-advanced.open{display:block;}
+.adv-toggle{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;margin-top:6px;border-radius:8px;background:#f8f8fa;font-size:10px;color:#999;cursor:pointer;transition:all .2s;}
+.adv-toggle:hover{background:#f0eeff;color:#6c5ce7;}
+/* 底栏简洁模式 */
+.tb-extra{display:none;}
+body.adv-mode .tb-extra{display:flex;}
+/* 模式切换按钮 */
+.mode-switch{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #f0f0f2;margin-bottom:2px;}
+.mode-switch label{font-size:12px;color:#333;font-weight:600;flex:1;}
+.mode-switch .ms-toggle{width:42px;height:24px;border-radius:12px;background:#ddd;cursor:pointer;position:relative;transition:all .2s;}
+.mode-switch .ms-toggle.on{background:#6c5ce7;}
+.mode-switch .ms-toggle .ms-dot{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.15);}
+.mode-switch .ms-toggle.on .ms-dot{left:20px;}
+
+/* 修复#16 一键套装 */
+.outfit-row{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+.outfit-card{min-width:80px;padding:8px;border-radius:12px;border:2px solid #e8e8ea;background:#f8f8fa;text-align:center;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.outfit-card:hover{border-color:rgba(108,92,231,.3);}
+.outfit-card.sel{border-color:#6c5ce7;background:#ede9fe;}
+.outfit-card .oc-icon{font-size:20px;margin-bottom:2px;}
+.outfit-card .oc-name{font-size:9px;color:#666;font-weight:600;}
+.outfit-card.sel .oc-name{color:#6c5ce7;}
+
+/* 修复#15 服装缩略图 */
+.cloth-thumb{width:36px;height:32px;border-radius:6px;border:1.5px solid rgba(0,0,0,.08);}
+.shoe-thumb{width:30px;height:14px;border-radius:4px 10px 4px 4px;border:1.5px solid rgba(0,0,0,.08);}
+.pants-thumb{width:28px;height:28px;border-radius:4px;border:1.5px solid rgba(0,0,0,.08);}
+
+/* 修复#17 无/脱掉选项 */
+.item-none{border:2px dashed #ddd !important;background:#fafafa !important;}
+.item-none .thumb-label{color:#bbb !important;}
+
+/* 修复#18 稀有度标识 */
+.rarity-tag{position:absolute;top:3px;right:3px;font-size:7px;padding:1px 4px;border-radius:4px;font-weight:700;line-height:1.2;}
+.rarity-free{background:#e8f5e9;color:#2e7d32;}
+.rarity-rare{background:#e3f2fd;color:#1565c0;}
+.rarity-epic{background:#f3e5f5;color:#7b1fa2;}
+.rarity-limit{background:#fff3e0;color:#e65100;}
+
+/* Toast */
+.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 20px;border-radius:20px;font-size:12px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;}
+.toast.show{opacity:1;}
+
+/* 修复#30 引导弹窗 */
+.guide-overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:300;display:flex;align-items:center;justify-content:center;}
+.guide-card{background:#fff;border-radius:20px;padding:28px 22px;width:300px;text-align:center;}
+.guide-card h3{font-size:18px;font-weight:700;color:#333;margin-bottom:6px;}
+.guide-card p{font-size:12px;color:#888;margin-bottom:16px;line-height:1.5;}
+.guide-steps{display:flex;justify-content:center;gap:6px;margin-bottom:18px;}
+.guide-step{width:8px;height:8px;border-radius:50%;background:#ddd;}
+.guide-step.active{background:#6c5ce7;width:20px;border-radius:4px;}
+.guide-content{min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:14px;}
+.guide-content .gi{font-size:40px;margin-bottom:8px;}
+.guide-content .gt{font-size:13px;color:#555;font-weight:600;}
+.guide-content .gd{font-size:11px;color:#999;margin-top:4px;}
+.guide-btn-row{display:flex;gap:8px;}
+.guide-skip{flex:1;padding:10px;border-radius:10px;background:#f0f0f2;color:#888;font-size:13px;font-weight:600;cursor:pointer;text-align:center;}
+.guide-next{flex:1;padding:10px;border-radius:10px;background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-align:center;}
+
+/* 修复#31 骰子按钮 + #32 预设模板 */
+.quick-bar{position:absolute;bottom:10px;left:10px;right:10px;display:flex;gap:6px;z-index:10;}
+.dice-btn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);transition:all .15s;flex-shrink:0;}
+.dice-btn:hover{transform:scale(1.08);}
+.dice-btn:active{transform:scale(0.95);}
+.preset-scroll{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px 0;}
+.preset-chip{height:36px;padding:0 12px;border-radius:18px;background:rgba(255,255,255,.85);display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#555;cursor:pointer;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.1);transition:all .15s;}
+.preset-chip:hover{background:#ede9fe;color:#6c5ce7;}
+
+/* 修复#33 衣柜面板 */
+.wardrobe-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:flex-end;justify-content:center;}
+.wardrobe-panel{background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:70%;padding:20px;overflow-y:auto;}
+.wardrobe-panel h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.wardrobe-panel h3 .close-ward{font-size:18px;color:#999;cursor:pointer;}
+.ward-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.ward-item{border-radius:12px;background:#f5f5f7;padding:10px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all .2s;}
+.ward-item:hover{border-color:rgba(108,92,231,.3);}
+.ward-item .wi-avatar{font-size:32px;margin-bottom:4px;}
+.ward-item .wi-name{font-size:10px;color:#666;font-weight:500;}
+.ward-item .wi-date{font-size:8px;color:#bbb;}
+.ward-empty{grid-column:1/-1;text-align:center;padding:30px;color:#ccc;font-size:12px;}
+
+/* 修复#34 导出分享面板 */
+.export-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:flex-end;justify-content:center;}
+.export-panel{background:#fff;border-radius:20px 20px 0 0;width:100%;padding:20px;}
+.export-panel h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.export-panel h3 .close-exp{font-size:18px;color:#999;cursor:pointer;}
+.export-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.export-item{border-radius:14px;background:#f5f5f7;padding:16px 12px;text-align:center;cursor:pointer;transition:all .2s;border:1px solid #eee;}
+.export-item:hover{background:#ede9fe;border-color:#6c5ce7;}
+.export-item .ei-icon{font-size:28px;margin-bottom:6px;}
+.export-item .ei-name{font-size:12px;font-weight:600;color:#333;}
+.export-item .ei-desc{font-size:9px;color:#999;margin-top:2px;}
+
+/* 修复#35 完成引导弹窗 */
+.done-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:center;justify-content:center;}
+.done-card{background:#fff;border-radius:20px;padding:28px;width:280px;text-align:center;}
+.done-card h3{font-size:17px;font-weight:700;margin-bottom:8px;}
+.done-card p{font-size:12px;color:#888;margin-bottom:16px;}
+.done-actions{display:flex;flex-direction:column;gap:8px;}
+.done-actions .da-btn{padding:12px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;}
+.da-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.da-secondary{background:#f0f0f2;color:#666;}
+
+/* 修复#36 设置菜单 */
+.settings-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:flex-end;justify-content:center;}
+.settings-panel{background:#fff;border-radius:20px 20px 0 0;width:100%;padding:20px;}
+.settings-panel h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.settings-panel h3 .close-set{font-size:18px;color:#999;cursor:pointer;}
+.set-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f0f0f2;font-size:13px;color:#333;cursor:pointer;}
+.set-item span:last-child{color:#999;font-size:12px;}
+
+/* 连续快切模式 */
+.dice-btn.rapid{animation:dice-shake .15s infinite alternate;background:#ede9fe;}
+@keyframes dice-shake{0%{transform:rotate(-5deg) scale(1.05);}100%{transform:rotate(5deg) scale(1.05);}}
+.rapid-hint{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);background:rgba(108,92,231,.9);color:#fff;padding:4px 14px;border-radius:12px;font-size:10px;font-weight:600;white-space:nowrap;z-index:11;pointer-events:none;opacity:0;transition:opacity .3s;}
+.rapid-hint.show{opacity:1;}
+
+/* AI 辅助 Tab */
+.ai-input-area{margin-bottom:14px;}
+.ai-input-row{display:flex;gap:6px;align-items:center;}
+.ai-input{flex:1;padding:10px 12px;border:1.5px solid #e0e0e5;border-radius:12px;font-size:12px;color:#333;background:#f8f8fa;outline:none;transition:border-color .2s;}
+.ai-input:focus{border-color:#6c5ce7;}
+.ai-send{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;}
+.ai-prompt-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+.ai-tag{padding:5px 10px;border-radius:16px;background:#f0eeff;color:#6c5ce7;font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;}
+.ai-tag:hover{background:#6c5ce7;color:#fff;}
+.ai-feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;}
+.ai-feature{padding:14px 10px;border-radius:14px;background:#f5f5f7;text-align:center;cursor:pointer;border:1.5px solid #eee;transition:all .2s;}
+.ai-feature:hover{border-color:#6c5ce7;background:#f0eeff;}
+.ai-feature .af-icon{font-size:24px;margin-bottom:4px;}
+.ai-feature .af-name{font-size:11px;font-weight:700;color:#333;}
+.ai-feature .af-desc{font-size:9px;color:#999;margin-top:2px;}
+.ai-result{margin-top:12px;padding:12px;border-radius:12px;background:#f0eeff;border:1px solid #d9d2f7;display:none;}
+.ai-result .ar-label{font-size:10px;color:#6c5ce7;font-weight:600;margin-bottom:6px;}
+.ai-result .ar-text{font-size:11px;color:#555;line-height:1.5;}
+.ai-loading{display:none;text-align:center;padding:20px;color:#6c5ce7;font-size:12px;}
+.ai-loading .al-spinner{display:inline-block;width:20px;height:20px;border:2px solid #e0d6ff;border-top-color:#6c5ce7;border-radius:50%;animation:spin .6s linear infinite;margin-bottom:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back-link">← 返回</a>
+<span class="page-title">📱 移动端 · Avatar 编辑 v2</span>
+<div class="nav-btns">
+  <a href="mobile-game.html" class="nav-btn">🎯 游戏</a>
+  <a href="mobile-platform.html" class="nav-btn">🌍 平台</a>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="status-bar"><span>18:00</span><span>📶 WiFi 🔋</span></div>
+
+  <div class="av-topbar">
+    <div class="back-btn" onclick="goBack()">‹</div>
+    <h2>✦ 2D Avatar</h2>
+    <div class="spacer"></div>
+    <div class="gear" onclick="openExport()" style="font-size:13px;">📤</div>
+    <div class="gear" onclick="openSettings()">⚙</div>
+  </div>
+
+  <!-- 修复#3#4#6#7 - Avatar展示区 -->
+  <div class="avatar-display bg-0" id="avDisplay">
+    <!-- 修复#6 背景切换 -->
+    <div class="bg-switcher adv-only">
+      <div class="bg-dot on" style="background:#dde2ea;" onclick="switchBg(0,this)"></div>
+      <div class="bg-dot" style="background:#b8e6b8;" onclick="switchBg(1,this)"></div>
+      <div class="bg-dot" style="background:#fbc2c4;" onclick="switchBg(2,this)"></div>
+      <div class="bg-dot" style="background:#2a2a4a;" onclick="switchBg(3,this)"></div>
+    </div>
+    <div class="flip-label" id="flipLabel">正面</div>
+    <!-- 修复#31#32 骰子+预设 -->
+    <div class="quick-bar">
+      <div class="dice-btn" id="diceBtn" onmousedown="startRapid()" onmouseup="stopRapid()" ontouchstart="startRapid()" ontouchend="stopRapid()" onclick="randomAvatar()" title="点击随机 / 长按连续切换">🎲</div>
+      <div class="rapid-hint" id="rapidHint">松手停止</div>
+      <div class="preset-scroll">
+        <div class="preset-chip" onclick="applyPreset('cool')">😎 酷帅男孩</div>
+        <div class="preset-chip" onclick="applyPreset('sweet')">🌸 甜美女孩</div>
+        <div class="preset-chip" onclick="applyPreset('cyber')">🤖 赛博朋克</div>
+        <div class="preset-chip" onclick="applyPreset('nature')">🌿 森系文艺</div>
+        <div class="preset-chip" onclick="applyPreset('dark')">🖤 暗黑哥特</div>
+      </div>
+    </div>
+    <div class="avatar-char" id="avatarChar">
+      <div class="av-hair" id="avHair" style="background:#2c2c2c;"></div>
+      <div class="av-bangs" id="avBangs" style="background:#3a3a3a;"></div>
+      <div class="av-strand" id="avStrand" style="background:#666;"></div>
+      <div class="av-head" id="avHead" style="background:linear-gradient(180deg,#FFE4C4,#FFDAB9);">
+        <div class="av-eyes" id="avEyes"><div class="av-eye" id="avEyeL" style="background:linear-gradient(180deg,#4a90d9,#6ab0ff);"></div><div class="av-eye" id="avEyeR" style="background:linear-gradient(180deg,#4a90d9,#6ab0ff);"></div></div>
+        <div class="av-mouth" id="avMouth"></div>
+      </div>
+      <div class="av-scarf"></div>
+      <div class="av-jacket" id="avJacket" style="background:linear-gradient(180deg,#5a5a3a,#4a4a2a);"></div>
+      <div class="av-arms"><div class="av-arm av-arm-l" id="avArmL" style="background:#4a4a2a;"></div><div class="av-arm av-arm-r" id="avArmR" style="background:#4a4a2a;"></div></div>
+      <div class="av-hands"><div class="av-hand" id="avHandL" style="background:#FFDAB9;"></div><div class="av-hand" id="avHandR" style="background:#FFDAB9;"></div></div>
+      <div class="av-body" id="avBody" style="background:#333;"></div>
+      <div class="av-bag"></div>
+      <div class="av-legs"><div class="av-leg" id="avLegL" style="background:#2a2a2a;"></div><div class="av-leg" id="avLegR" style="background:#2a2a2a;"></div></div>
+      <div class="av-shoes"><div class="av-shoe" id="avShoeL" style="background:#8B7355;"></div><div class="av-shoe" id="avShoeR" style="background:#8B7355;"></div></div>
+    </div>
+  </div>
+
+  <div class="edit-area">
+    <div class="cat-tabs">
+      <div class="cat-tab on" onclick="switchCat(this,0)"><span class="ci">👤</span>形体</div>
+      <div class="cat-tab" onclick="switchCat(this,1)"><span class="ci">👕</span>装扮</div>
+      <div class="cat-tab adv-only" onclick="switchCat(this,2)"><span class="ci">🎨</span>颜色</div>
+      <div class="cat-tab adv-only" onclick="switchCat(this,3)"><span class="ci">📐</span>调整</div>
+      <div class="cat-tab" onclick="switchCat(this,4)"><span class="ci">✨</span>AI脑洞</div>
+    </div>
+
+    <div class="opts-panel">
+      <!-- ===== 形体 - 修复#8#9#10#11#12 ===== -->
+      <div class="cat-content" id="cat0">
+        <!-- 修复#12 性别选择 -->
+        <div class="sub-section">
+          <div class="sub-title">🧬 基础体型</div>
+          <div class="gender-row">
+            <div class="gender-btn on" onclick="pickGender(this,'male')">♂ 男生</div>
+            <div class="gender-btn" onclick="pickGender(this,'female')">♀ 女生</div>
+            <div class="gender-btn" onclick="pickGender(this,'neutral')">⚧ 中性</div>
+          </div>
+        </div>
+        <!-- 修复#8 用缩略图替代Emoji, 修复#9 增加到9个 -->
+        <div class="sub-section">
+          <div class="sub-title">💇 发型</div>
+          <div class="item-grid">
+            <div class="item sel" onclick="pickHair(this,0)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;"></div></div><span class="thumb-label">短发</span></div>
+            <div class="item" onclick="pickHair(this,1)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;border-radius:18px 18px 18px 18px;height:30px;"></div></div><span class="thumb-label">中长发</span></div>
+            <div class="item" onclick="pickHair(this,2)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;height:36px;border-radius:18px 18px 4px 4px;"></div></div><span class="thumb-label">长发</span></div>
+            <div class="item" onclick="pickHair(this,3)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;width:42px;border-radius:20px;"></div></div><span class="thumb-label">蓬松卷</span></div>
+            <div class="item" onclick="pickHair(this,4)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;width:28px;height:18px;border-radius:14px;"></div></div><span class="thumb-label">寸头</span></div>
+            <div class="item" onclick="pickHair(this,5)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;border-radius:18px 4px 18px 4px;"></div></div><span class="thumb-label">偏分</span></div>
+            <div class="item" onclick="pickHair(this,6)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;width:44px;height:20px;border-radius:22px 22px 8px 8px;"></div></div><span class="thumb-label">双马尾</span></div>
+            <div class="item" onclick="pickHair(this,7)"><div class="thumb"><div class="hair-thumb" style="background:#2c2c2c;border-radius:50%;width:30px;height:30px;"></div></div><span class="thumb-label">丸子头</span></div>
+            <div class="item" onclick="pickHair(this,8)"><div class="thumb"><div class="hair-thumb" style="background:transparent;border:2px dashed #ccc;"></div></div><span class="thumb-label">光头</span></div>
+          </div>
+        </div>
+        <!-- 修复#8#10 脸型用缩略图 + 增加细分 -->
+        <div class="sub-section">
+          <div class="sub-title">😊 脸型</div>
+          <div class="item-grid">
+            <div class="item sel" onclick="pickFace(this,0)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;"></div></div><span class="thumb-label">圆脸</span></div>
+            <div class="item" onclick="pickFace(this,1)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;border-radius:45%;"></div></div><span class="thumb-label">瓜子脸</span></div>
+            <div class="item" onclick="pickFace(this,2)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;border-radius:30%;width:24px;height:30px;"></div></div><span class="thumb-label">长脸</span></div>
+            <div class="item" onclick="pickFace(this,3)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;border-radius:40%;width:30px;height:26px;"></div></div><span class="thumb-label">方脸</span></div>
+            <div class="item" onclick="pickFace(this,4)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;border-radius:50% 50% 35% 35%;"></div></div><span class="thumb-label">心形脸</span></div>
+            <div class="item" onclick="pickFace(this,5)"><div class="thumb"><div class="face-thumb" style="background:#FFE4C4;width:26px;height:26px;border-radius:45%;"></div></div><span class="thumb-label">椭圆脸</span></div>
+          </div>
+        </div>
+        <!-- 修复#10 五官细分 -->
+        <div class="sub-section">
+          <div class="sub-title">👁 眼睛</div>
+          <div class="item-grid">
+            <div class="item sel" onclick="pickEyes(this,0)"><div class="thumb"><div class="eye-thumb"><span style="background:#4a90d9;width:8px;height:10px;border-radius:50%;"></span><span style="background:#4a90d9;width:8px;height:10px;border-radius:50%;"></span></div></div><span class="thumb-label">圆眼</span></div>
+            <div class="item" onclick="pickEyes(this,1)"><div class="thumb"><div class="eye-thumb"><span style="background:#4a90d9;width:10px;height:7px;border-radius:50%;"></span><span style="background:#4a90d9;width:10px;height:7px;border-radius:50%;"></span></div></div><span class="thumb-label">丹凤眼</span></div>
+            <div class="item" onclick="pickEyes(this,2)"><div class="thumb"><div class="eye-thumb"><span style="background:#4a90d9;width:9px;height:12px;border-radius:50%;"></span><span style="background:#4a90d9;width:9px;height:12px;border-radius:50%;"></span></div></div><span class="thumb-label">大眼</span></div>
+            <div class="item" onclick="pickEyes(this,3)"><div class="thumb"><div class="eye-thumb"><span style="background:#333;width:8px;height:3px;border-radius:2px;"></span><span style="background:#333;width:8px;height:3px;border-radius:2px;"></span></div></div><span class="thumb-label">眯眯眼</span></div>
+          </div>
+        </div>
+        <!-- 修复#11 身高/体型 - 进阶模式 -->
+        <div class="sub-section adv-only-block">
+          <div class="sub-title">🦴 身高</div>
+          <div class="body-slider">
+            <input type="range" min="0" max="100" value="50" id="heightSlider" oninput="changeHeight(this.value)">
+            <div class="slider-labels"><span>矮小</span><span>标准</span><span>高挑</span></div>
+          </div>
+        </div>
+        <div class="sub-section adv-only-block">
+          <div class="sub-title">💪 体型</div>
+          <div class="body-slider">
+            <input type="range" min="0" max="100" value="50" id="bodySlider" oninput="changeBody(this.value)">
+            <div class="slider-labels"><span>纤细</span><span>标准</span><span>壮实</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 装扮 - 修复#13#14#15#16#17#18 ===== -->
+      <div class="cat-content" id="cat1" style="display:none;">
+        <!-- 修复#16 一键套装 -->
+        <div class="sub-section">
+          <div class="sub-title">✨ 一键套装</div>
+          <div class="outfit-row">
+            <div class="outfit-card" onclick="applyOutfit(this,'campus')"><div class="oc-icon">🎒</div><div class="oc-name">校园风</div></div>
+            <div class="outfit-card" onclick="applyOutfit(this,'sport')"><div class="oc-icon">🏃</div><div class="oc-name">运动风</div></div>
+            <div class="outfit-card" onclick="applyOutfit(this,'cyber')"><div class="oc-icon">🤖</div><div class="oc-name">赛博朋克</div></div>
+            <div class="outfit-card" onclick="applyOutfit(this,'retro')"><div class="oc-icon">🎸</div><div class="oc-name">复古文艺</div></div>
+            <div class="outfit-card" onclick="applyOutfit(this,'formal')"><div class="oc-icon">🤵</div><div class="oc-name">正式商务</div></div>
+          </div>
+        </div>
+        <!-- 修复#13 简化分类 + 修复#14 mode联动 -->
+        <div class="mode-row">
+          <div class="mode-btn on" onclick="switchDressMode(this,'top')">上装</div>
+          <div class="mode-btn" onclick="switchDressMode(this,'bottom')">下装</div>
+          <div class="mode-btn" onclick="switchDressMode(this,'shoes')">鞋子</div>
+          <div class="mode-btn" onclick="switchDressMode(this,'acc')">饰品</div>
+        </div>
+        <!-- 上装 - 修复#15用缩略图 + 修复#17有脱掉 + 修复#18稀有度 -->
+        <div class="dress-sub" id="dress-top">
+          <div class="sub-section">
+            <div class="sub-title">🧥 上装</div>
+            <div class="item-grid">
+              <div class="item item-none" onclick="pickCloth(this,'top','none')"><div class="thumb"><span style="font-size:16px;color:#ccc;">✕</span></div><span class="thumb-label">不穿</span></div>
+              <div class="item sel" onclick="pickCloth(this,'top','#5a5a3a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#5a5a3a,#4a4a2a);"></div></div><span class="thumb-label">军绿夹克</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#1a3a6a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#1a3a6a,#0a2a5a);"></div></div><span class="thumb-label">藏蓝风衣</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#6a1a1a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#6a1a1a,#5a0a0a);"></div></div><span class="thumb-label">酒红皮衣</span><span class="rarity-tag rarity-rare">稀有</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#1a6a3a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#1a6a3a,#0a5a2a);"></div></div><span class="thumb-label">森绿卫衣</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#4a2a6a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#4a2a6a,#3a1a5a);"></div></div><span class="thumb-label">星紫机能</span><span class="rarity-tag rarity-epic">史诗</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#333')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#444,#222);"></div></div><span class="thumb-label">黑色T恤</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#c4a35a')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#c4a35a,#b8963a);border:1px solid #d4b36a;"></div></div><span class="thumb-label">金缕华服</span><span class="rarity-tag rarity-limit">限定</span></div>
+              <div class="item" onclick="pickCloth(this,'top','#e8e8e8')"><div class="thumb"><div class="cloth-thumb" style="background:linear-gradient(180deg,#f0f0f0,#ddd);"></div></div><span class="thumb-label">白色衬衫</span><span class="rarity-tag rarity-free">免费</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- 下装 -->
+        <div class="dress-sub" id="dress-bottom" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">👖 下装</div>
+            <div class="item-grid">
+              <div class="item item-none" onclick="pickCloth(this,'bottom','none')"><div class="thumb"><span style="font-size:16px;color:#ccc;">✕</span></div><span class="thumb-label">不穿</span></div>
+              <div class="item sel" onclick="pickCloth(this,'bottom','#2a2a2a')"><div class="thumb"><div class="pants-thumb" style="background:#2a2a2a;"></div></div><span class="thumb-label">黑色长裤</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'bottom','#1a3a6a')"><div class="thumb"><div class="pants-thumb" style="background:#1a3a6a;"></div></div><span class="thumb-label">牛仔裤</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'bottom','#5a5a3a')"><div class="thumb"><div class="pants-thumb" style="background:#5a5a3a;"></div></div><span class="thumb-label">工装裤</span><span class="rarity-tag rarity-rare">稀有</span></div>
+              <div class="item" onclick="pickCloth(this,'bottom','#888')"><div class="thumb"><div class="pants-thumb" style="background:#888;height:18px;"></div></div><span class="thumb-label">灰色短裤</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'bottom','#e8d0b0')"><div class="thumb"><div class="pants-thumb" style="background:#e8d0b0;"></div></div><span class="thumb-label">卡其裤</span><span class="rarity-tag rarity-free">免费</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- 鞋子 -->
+        <div class="dress-sub" id="dress-shoes" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">👟 鞋子</div>
+            <div class="item-grid">
+              <div class="item item-none" onclick="pickCloth(this,'shoes','none')"><div class="thumb"><span style="font-size:16px;color:#ccc;">✕</span></div><span class="thumb-label">赤脚</span></div>
+              <div class="item sel" onclick="pickCloth(this,'shoes','#8B7355')"><div class="thumb"><div class="shoe-thumb" style="background:#8B7355;"></div></div><span class="thumb-label">棕色皮鞋</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'shoes','#fff')"><div class="thumb"><div class="shoe-thumb" style="background:#fff;border-color:#ccc;"></div></div><span class="thumb-label">白色运动鞋</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'shoes','#222')"><div class="thumb"><div class="shoe-thumb" style="background:#222;"></div></div><span class="thumb-label">黑色马丁靴</span><span class="rarity-tag rarity-rare">稀有</span></div>
+              <div class="item" onclick="pickCloth(this,'shoes','#c44')"><div class="thumb"><div class="shoe-thumb" style="background:#c44;"></div></div><span class="thumb-label">红色板鞋</span><span class="rarity-tag rarity-epic">史诗</span></div>
+              <div class="item" onclick="pickCloth(this,'shoes','#6c5ce7')"><div class="thumb"><div class="shoe-thumb" style="background:linear-gradient(135deg,#6c5ce7,#a855f7);"></div></div><span class="thumb-label">星云限定鞋</span><span class="rarity-tag rarity-limit">限定</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- 饰品 -->
+        <div class="dress-sub" id="dress-acc" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">💎 饰品</div>
+            <div class="item-grid">
+              <div class="item item-none sel" onclick="pickCloth(this,'acc','none')"><div class="thumb"><span style="font-size:16px;color:#ccc;">✕</span></div><span class="thumb-label">不戴</span></div>
+              <div class="item" onclick="pickCloth(this,'acc','scarf')"><div class="thumb"><span style="font-size:20px;">🧣</span></div><span class="thumb-label">围巾</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'acc','hat')"><div class="thumb"><span style="font-size:20px;">🎩</span></div><span class="thumb-label">礼帽</span><span class="rarity-tag rarity-rare">稀有</span></div>
+              <div class="item" onclick="pickCloth(this,'acc','glasses')"><div class="thumb"><span style="font-size:20px;">🕶️</span></div><span class="thumb-label">墨镜</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'acc','bag')"><div class="thumb"><span style="font-size:20px;">🎒</span></div><span class="thumb-label">双肩包</span><span class="rarity-tag rarity-free">免费</span></div>
+              <div class="item" onclick="pickCloth(this,'acc','wing')"><div class="thumb"><span style="font-size:20px;">🦋</span></div><span class="thumb-label">蝶翼光翼</span><span class="rarity-tag rarity-limit">限定</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 颜色 - 修复#19#20#21#22 ===== -->
+      <div class="cat-content" id="cat2" style="display:none;">
+        <!-- 修复#20 增加更多着色目标 -->
+        <div class="mode-row">
+          <div class="mode-btn on" onclick="switchColorTarget(this,'hair')">发色</div>
+          <div class="mode-btn" onclick="switchColorTarget(this,'skin')">肤色</div>
+          <div class="mode-btn" onclick="switchColorTarget(this,'eye')">瞳色</div>
+          <div class="mode-btn" onclick="switchColorTarget(this,'cloth')">服装</div>
+        </div>
+        <!-- 修复#21 全部同色 - 进阶模式 -->
+        <div class="sub-section adv-only-block" id="syncColorRow" style="margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:10px;color:#888;">刘海/鬓角同色</label>
+            <div style="width:36px;height:20px;border-radius:10px;background:#6c5ce7;cursor:pointer;position:relative;" id="syncToggle" onclick="toggleSync()">
+              <div style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.15);" id="syncDot"></div>
+            </div>
+          </div>
+        </div>
+        <!-- 发色色板 -->
+        <div class="color-target-panel" id="colorPanel-hair">
+          <div class="sub-section">
+            <div class="sub-title">🎨 发色</div>
+            <div class="color-grid">
+              <div class="cdot" style="background:#2c2c2c;" onclick="applyColor(this,'#2c2c2c')"></div>
+              <div class="cdot" style="background:#8B4513;" onclick="applyColor(this,'#8B4513')"></div>
+              <div class="cdot sel" style="background:#333;" onclick="applyColor(this,'#333')"></div>
+              <div class="cdot" style="background:#FFD700;" onclick="applyColor(this,'#FFD700')"></div>
+              <div class="cdot" style="background:#FF69B4;" onclick="applyColor(this,'#FF69B4')"></div>
+              <div class="cdot" style="background:#4169E1;" onclick="applyColor(this,'#4169E1')"></div>
+              <div class="cdot" style="background:#fff;border:1px solid #ddd;" onclick="applyColor(this,'#fff')"></div>
+            </div>
+            <div class="color-grid">
+              <div class="cdot" style="background:#FFDAB9;" onclick="applyColor(this,'#FFDAB9')"></div>
+              <div class="cdot" style="background:#FFB6C1;" onclick="applyColor(this,'#FFB6C1')"></div>
+              <div class="cdot" style="background:#87CEEB;" onclick="applyColor(this,'#87CEEB')"></div>
+              <div class="cdot" style="background:#98FB98;" onclick="applyColor(this,'#98FB98')"></div>
+              <div class="cdot" style="background:#DDA0DD;" onclick="applyColor(this,'#DDA0DD')"></div>
+              <div class="cdot" style="background:#FF4500;" onclick="applyColor(this,'#FF4500')"></div>
+              <div class="cdot" style="background:#00CED1;" onclick="applyColor(this,'#00CED1')"></div>
+            </div>
+          </div>
+        </div>
+        <!-- 肤色色板 -->
+        <div class="color-target-panel" id="colorPanel-skin" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">🧑 肤色</div>
+            <div class="color-grid">
+              <div class="cdot" style="background:#FDEBD0;" onclick="applyColor(this,'#FDEBD0')"></div>
+              <div class="cdot sel" style="background:#FFE4C4;" onclick="applyColor(this,'#FFE4C4')"></div>
+              <div class="cdot" style="background:#F5CBA7;" onclick="applyColor(this,'#F5CBA7')"></div>
+              <div class="cdot" style="background:#E0AC69;" onclick="applyColor(this,'#E0AC69')"></div>
+              <div class="cdot" style="background:#C68642;" onclick="applyColor(this,'#C68642')"></div>
+              <div class="cdot" style="background:#8D5524;" onclick="applyColor(this,'#8D5524')"></div>
+              <div class="cdot" style="background:#5C3310;" onclick="applyColor(this,'#5C3310')"></div>
+            </div>
+          </div>
+        </div>
+        <!-- 瞳色色板 -->
+        <div class="color-target-panel" id="colorPanel-eye" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">👁 瞳色</div>
+            <div class="color-grid">
+              <div class="cdot sel" style="background:#4a90d9;" onclick="applyColor(this,'#4a90d9')"></div>
+              <div class="cdot" style="background:#2ecc71;" onclick="applyColor(this,'#2ecc71')"></div>
+              <div class="cdot" style="background:#8B4513;" onclick="applyColor(this,'#8B4513')"></div>
+              <div class="cdot" style="background:#333;" onclick="applyColor(this,'#333')"></div>
+              <div class="cdot" style="background:#e74c3c;" onclick="applyColor(this,'#e74c3c')"></div>
+              <div class="cdot" style="background:#9b59b6;" onclick="applyColor(this,'#9b59b6')"></div>
+              <div class="cdot" style="background:#f39c12;" onclick="applyColor(this,'#f39c12')"></div>
+            </div>
+          </div>
+        </div>
+        <!-- 服装颜色 -->
+        <div class="color-target-panel" id="colorPanel-cloth" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">👕 服装颜色</div>
+            <div class="color-grid">
+              <div class="cdot" style="background:#333;" onclick="applyColor(this,'#333')"></div>
+              <div class="cdot" style="background:#fff;border:1px solid #ddd;" onclick="applyColor(this,'#fff')"></div>
+              <div class="cdot" style="background:#1a3a6a;" onclick="applyColor(this,'#1a3a6a')"></div>
+              <div class="cdot" style="background:#6a1a1a;" onclick="applyColor(this,'#6a1a1a')"></div>
+              <div class="cdot" style="background:#1a6a3a;" onclick="applyColor(this,'#1a6a3a')"></div>
+              <div class="cdot" style="background:#5a5a3a;" onclick="applyColor(this,'#5a5a3a')"></div>
+              <div class="cdot" style="background:#4a2a6a;" onclick="applyColor(this,'#4a2a6a')"></div>
+            </div>
+          </div>
+        </div>
+        <!-- HSB/HEX 高级区 - 默认折叠 -->
+        <div class="adv-toggle" onclick="toggleColorAdv()">🔧 高级调色 <span id="colorAdvArrow">▾</span></div>
+        <div class="color-advanced" id="colorAdvPanel">
+          <div class="sub-section">
+            <div class="spec-label">色相</div>
+            <input type="range" min="0" max="360" value="0" class="spec-slider" id="hueSlider" style="width:100%;-webkit-appearance:none;height:20px;border-radius:6px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red);outline:none;cursor:pointer;" oninput="hsbChanged()">
+            <div class="spec-label">饱和度</div>
+            <input type="range" min="0" max="100" value="50" class="spec-slider" id="satSlider" style="width:100%;-webkit-appearance:none;height:20px;border-radius:6px;background:linear-gradient(90deg,#ccc,#6c5ce7);outline:none;cursor:pointer;" oninput="hsbChanged()">
+            <div class="spec-label">明度</div>
+            <input type="range" min="0" max="100" value="50" class="spec-slider" id="briSlider" style="width:100%;-webkit-appearance:none;height:20px;border-radius:6px;background:linear-gradient(90deg,#000,#fff);outline:none;cursor:pointer;" oninput="hsbChanged()">
+          </div>
+          <div class="hex-row">
+            <label>当前色值 (#)</label>
+            <input type="text" value="333333" id="hexVal" onchange="hexChanged()">
+            <div class="copy" onclick="navigator.clipboard.writeText('#'+document.getElementById('hexVal').value);showToast('已复制')">📋</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 调整 - 修复#23#24#25 ===== -->
+      <div class="cat-content" id="cat3" style="display:none;">
+        <!-- 修复#24 去掉重复mode，改为通俗分类 -->
+        <div class="mode-row">
+          <div class="mode-btn on" onclick="switchAdjTarget(this,'overall')">整体</div>
+          <div class="mode-btn" onclick="switchAdjTarget(this,'head')">头部</div>
+          <div class="mode-btn" onclick="switchAdjTarget(this,'body')">身体</div>
+        </div>
+        <!-- 修复#23 用通俗语言替代专业参数 -->
+        <div class="adj-panel" id="adj-overall">
+          <div class="sub-section">
+            <div class="sub-title">📐 整体大小</div>
+            <div class="body-slider">
+              <input type="range" min="60" max="140" value="100" id="adjScale" oninput="applySimpleAdjust()">
+              <div class="slider-labels"><span>迷你</span><span>标准</span><span>放大</span></div>
+            </div>
+          </div>
+          <div class="sub-section">
+            <div class="sub-title">↔️ 左右位置</div>
+            <div class="body-slider">
+              <input type="range" min="-40" max="40" value="0" id="adjX" oninput="applySimpleAdjust()">
+              <div class="slider-labels"><span>偏左</span><span>居中</span><span>偏右</span></div>
+            </div>
+          </div>
+          <div class="sub-section">
+            <div class="sub-title">↕️ 上下位置</div>
+            <div class="body-slider">
+              <input type="range" min="-40" max="40" value="0" id="adjY" oninput="applySimpleAdjust()">
+              <div class="slider-labels"><span>偏上</span><span>居中</span><span>偏下</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="adj-panel" id="adj-head" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">🗣 头部大小</div>
+            <div class="body-slider">
+              <input type="range" min="50" max="150" value="100" id="adjHeadSize" oninput="applyHeadAdjust()">
+              <div class="slider-labels"><span>小头</span><span>标准</span><span>大头</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="adj-panel" id="adj-body" style="display:none;">
+          <div class="sub-section">
+            <div class="sub-title">🦵 腿长比例</div>
+            <div class="body-slider">
+              <input type="range" min="60" max="140" value="100" id="adjLeg" oninput="applyLegAdjust()">
+              <div class="slider-labels"><span>短腿</span><span>标准</span><span>长腿</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="act-row" style="margin-top:12px;">
+          <div class="act-btn act-cancel" onclick="resetAllAdjust()">全部重置</div>
+          <div class="act-btn act-save" onclick="showToast('调整已保存 ✓')">确认</div>
+        </div>
+      </div>
+
+      <!-- ===== AI 辅助生成 ===== -->
+      <div class="cat-content" id="cat4" style="display:none;">
+        <div class="sub-section">
+          <div class="sub-title">✨ AI 描述生成</div>
+          <div class="ai-input-area">
+            <div class="ai-input-row">
+              <input class="ai-input" id="aiTextInput" placeholder="描述你想要的形象...">
+              <div class="ai-send" onclick="aiGenFromText()">→</div>
+            </div>
+            <div class="ai-prompt-tags">
+              <div class="ai-tag" onclick="fillAiPrompt('蓝发赛博朋克酷女孩')">赛博朋克酷女孩</div>
+              <div class="ai-tag" onclick="fillAiPrompt('火影忍者风格忍者')">火影忍者忍者</div>
+              <div class="ai-tag" onclick="fillAiPrompt('穿白衬衫的阳光男孩')">阳光男孩</div>
+              <div class="ai-tag" onclick="fillAiPrompt('粉色头发甜美公主')">甜美公主</div>
+            </div>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-title">🤖 AI 工具</div>
+          <div class="ai-feature-grid">
+            <div class="ai-feature" onclick="aiPhotoToAvatar()">
+              <div class="af-icon">📷</div>
+              <div class="af-name">拍照生成</div>
+              <div class="af-desc">上传自拍生成像你的 Avatar</div>
+            </div>
+            <div class="ai-feature" onclick="aiRefImage()">
+              <div class="af-icon">🖼️</div>
+              <div class="af-name">参考图生成</div>
+              <div class="af-desc">上传角色图 AI 还原风格</div>
+            </div>
+            <div class="ai-feature" onclick="aiModify()">
+              <div class="af-icon">🪄</div>
+              <div class="af-name">AI 微调</div>
+              <div class="af-desc">说想改什么 AI 帮你调</div>
+            </div>
+            <div class="ai-feature" onclick="aiSmartMatch()">
+              <div class="af-icon">🎨</div>
+              <div class="af-name">智能配色</div>
+              <div class="af-desc">AI 推荐最佳配色方案</div>
+            </div>
+          </div>
+        </div>
+        <div class="ai-loading" id="aiLoading"><div class="al-spinner"></div><br>AI 正在生成你的形象...</div>
+        <div class="ai-result" id="aiResult"><div class="ar-label">✨ AI 已生成</div><div class="ar-text" id="aiResultText"></div></div>
+        <input type="file" id="aiFileInput" style="display:none;" accept="image/*">
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部工具栏 - 快速模式只显示骰子+保存 -->
+  <div class="av-toolbar">
+    <div class="tb-btn" onclick="randomAvatar()"><span class="tb-icon">🎲</span><span class="tb-label">随机</span></div>
+    <div class="tb-btn tb-extra" id="flipBtn" onclick="toggleFlip()"><span class="tb-icon">🔄</span><span class="tb-label">翻转</span></div>
+    <div class="tb-btn tb-extra" id="undoBtn" style="opacity:0.4;" onclick="undoAction()"><span class="tb-icon">↩</span><span class="tb-label">撤销</span></div>
+    <div class="tb-btn tb-extra" id="redoBtn" style="opacity:0.4;" onclick="redoAction()"><span class="tb-icon">↪</span><span class="tb-label">重做</span></div>
+    <div class="tb-btn tb-extra" onclick="confirmReset()"><span class="tb-icon">♻️</span><span class="tb-label">重置</span></div>
+    <button class="save-btn" onclick="saveOutfit()">保存搭配</button>
+  </div>
+  <div class="safe-bottom"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- 修复#30 新手引导弹窗 -->
+  <div class="guide-overlay" id="guideOverlay">
+    <div class="guide-card">
+      <h3 id="guideTitle">欢迎创建你的 Avatar ✦</h3>
+      <p id="guideDesc">跟着引导，3 步完成你的专属形象</p>
+      <div class="guide-steps" id="guideSteps">
+        <div class="guide-step active"></div><div class="guide-step"></div><div class="guide-step"></div>
+      </div>
+      <div class="guide-content" id="guideContent">
+        <div class="gi">🧬</div>
+        <div class="gt">第 1 步：选择基础体型</div>
+        <div class="gd">男生 / 女生 / 中性</div>
+      </div>
+      <div class="guide-btn-row">
+        <div class="guide-skip" onclick="closeGuide()">跳过</div>
+        <div class="guide-next" id="guideNextBtn" onclick="nextGuideStep()">下一步</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修复#33 衣柜面板 -->
+  <div class="wardrobe-overlay" id="wardrobeOverlay" onclick="if(event.target===this)closeWardrobe()">
+    <div class="wardrobe-panel">
+      <h3>👗 我的衣柜 <span class="close-ward" onclick="closeWardrobe()">✕</span></h3>
+      <div class="ward-list" id="wardList">
+        <div class="ward-item" onclick="loadWardItem(0)"><div class="wi-avatar">🧑</div><div class="wi-name">默认造型</div><div class="wi-date">系统预设</div></div>
+        <div class="ward-empty" id="wardEmpty" style="display:none;">还没有保存的搭配<br>编辑完成后点击"保存搭配"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修复#34 导出分享面板 -->
+  <div class="export-overlay" id="exportOverlay" onclick="if(event.target===this)closeExport()">
+    <div class="export-panel">
+      <h3>📤 导出与分享 <span class="close-exp" onclick="closeExport()">✕</span></h3>
+      <div class="export-grid">
+        <div class="export-item" onclick="exportAs('avatar')"><div class="ei-icon">🖼️</div><div class="ei-name">角色立绘</div><div class="ei-desc">高清全身 PNG</div></div>
+        <div class="export-item" onclick="exportAs('headshot')"><div class="ei-icon">👤</div><div class="ei-name">头像图</div><div class="ei-desc">圆形裁切头像</div></div>
+        <div class="export-item" onclick="exportAs('sticker')"><div class="ei-icon">😄</div><div class="ei-name">表情包</div><div class="ei-desc">生成 6 组表情</div></div>
+        <div class="export-item" onclick="exportAs('share')"><div class="ei-icon">📱</div><div class="ei-name">分享卡片</div><div class="ei-desc">生成社交分享图</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修复#35 完成引导 -->
+  <div class="done-overlay" id="doneOverlay">
+    <div class="done-card">
+      <h3>🎉 Avatar 已保存！</h3>
+      <p>接下来你想做什么？</p>
+      <div class="done-actions">
+        <div class="da-btn da-primary" onclick="goToGame()">🎮 去游戏中使用</div>
+        <div class="da-btn da-secondary" onclick="setAsProfile()">👤 设为社交头像</div>
+        <div class="da-btn da-secondary" onclick="openExport()">📤 导出与分享</div>
+        <div class="da-btn da-secondary" onclick="closeDone()">继续编辑</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修复#36 设置菜单 -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
+    <div class="settings-panel">
+      <h3>⚙ 设置 <span class="close-set" onclick="closeSettings()">✕</span></h3>
+      <div class="mode-switch">
+        <label>🧪 进阶编辑模式<br><span style="font-size:10px;color:#999;font-weight:400;">解锁颜色微调、身体调整、背景切换等</span></label>
+        <div class="ms-toggle" id="modeToggle" onclick="toggleAdvMode()"><div class="ms-dot"></div></div>
+      </div>
+      <div class="set-item" onclick="openWardrobe()"><span>👗 我的衣柜</span><span>›</span></div>
+      <div class="set-item" onclick="openExport()"><span>📤 导出与分享</span><span>›</span></div>
+      <div class="set-item" onclick="showToast('镜像模式已切换')"><span>🪞 默认显示背面</span><span>关</span></div>
+      <div class="set-item" onclick="showToast('已切换')"><span>🎨 编辑器主题</span><span>浅色 ›</span></div>
+      <div class="set-item" onclick="confirmReset()"><span>♻️ 重置 Avatar</span><span style="color:#e74c3c;">›</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 修复#1#2 - 所有编辑实时反映到预览 */
+const hairStyles = [
+  {w:78,h:48,r:'38px 38px 10px 10px'},
+  {w:78,h:56,r:'38px 38px 20px 20px'},
+  {w:78,h:68,r:'38px 38px 4px 4px'},
+  {w:88,h:52,r:'24px'},
+  {w:64,h:34,r:'32px'},
+  {w:78,h:48,r:'38px 8px 38px 8px'},
+  {w:90,h:40,r:'22px 22px 8px 8px'},
+  {w:36,h:36,r:'50%'},
+  {w:0,h:0,r:'0'}
+];
+const faceStyles = [
+  {w:64,h:64,r:'50%'},
+  {w:60,h:66,r:'45%'},
+  {w:56,h:70,r:'30%'},
+  {w:66,h:60,r:'40%'},
+  {w:62,h:64,r:'50% 50% 35% 35%'},
+  {w:58,h:62,r:'45%'}
+];
+const eyeStyles = [
+  {w:11,h:13,r:'50%'},
+  {w:13,h:9,r:'50%'},
+  {w:13,h:15,r:'50%'},
+  {w:10,h:4,r:'2px'}
+];
+let isFlipped = false;
+
+function pickHair(el, idx) {
+  const grid = el.closest('.item-grid');
+  grid.querySelectorAll('.item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+  const s = hairStyles[idx];
+  const hair = document.getElementById('avHair');
+  const bangs = document.getElementById('avBangs');
+  const strand = document.getElementById('avStrand');
+  if(s.w === 0) {
+    hair.style.display='none'; bangs.style.display='none'; strand.style.display='none';
+  } else {
+    hair.style.display='block'; bangs.style.display='block'; strand.style.display='block';
+    hair.style.width=s.w+'px'; hair.style.height=s.h+'px'; hair.style.borderRadius=s.r;
+  }
+  captureState();
+}
+function pickFace(el, idx) {
+  const grid = el.closest('.item-grid');
+  grid.querySelectorAll('.item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+  const s = faceStyles[idx];
+  const head = document.getElementById('avHead');
+  head.style.width=s.w+'px'; head.style.height=s.h+'px'; head.style.borderRadius=s.r;
+  captureState();
+}
+function pickEyes(el, idx) {
+  const grid = el.closest('.item-grid');
+  grid.querySelectorAll('.item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+  const s = eyeStyles[idx];
+  document.querySelectorAll('.av-eye').forEach(e=>{
+    e.style.width=s.w+'px'; e.style.height=s.h+'px'; e.style.borderRadius=s.r;
+  });
+  captureState();
+}
+function pickGender(el, gender) {
+  document.querySelectorAll('.gender-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const head = document.getElementById('avHead');
+  if(gender==='female') head.style.background='linear-gradient(180deg,#FFE0D0,#FFD0C0)';
+  else if(gender==='neutral') head.style.background='linear-gradient(180deg,#F5E6D3,#E8D5C4)';
+  else head.style.background='linear-gradient(180deg,#FFE4C4,#FFDAB9)';
+}
+
+/* 修复#2 - 调整滑块 -> 已移至新版 applySimpleAdjust */
+
+/* 修复#11 - 身高/体型 */
+function changeHeight(val) {
+  const v = val/100;
+  const legH = 46 + v*20;
+  document.querySelectorAll('.av-leg').forEach(l=>l.style.height=legH+'px');
+  const shoeTop = 170 + v*20;
+  document.querySelector('.av-shoes').style.top=shoeTop+'px';
+}
+function changeBody(val) {
+  const v = val/100;
+  const bw = 48 + v*16;
+  const jw = 56 + v*18;
+  document.getElementById('avBody').style.width=bw+'px';
+  document.getElementById('avJacket').style.width=jw+'px';
+}
+
+/* 修复#3 - 翻转 */
+function toggleFlip() {
+  isFlipped = !isFlipped;
+  const char = document.getElementById('avatarChar');
+  if(isFlipped) {
+    char.classList.add('flipped');
+    document.getElementById('flipLabel').textContent='背面';
+    document.getElementById('flipBtn').classList.add('active');
+  } else {
+    char.classList.remove('flipped');
+    document.getElementById('flipLabel').textContent='正面';
+    document.getElementById('flipBtn').classList.remove('active');
+  }
+}
+
+/* 修复#6 - 背景切换 */
+function switchBg(idx, el) {
+  document.getElementById('avDisplay').className='avatar-display bg-'+idx;
+  document.querySelectorAll('.bg-dot').forEach(d=>d.classList.remove('on'));
+  el.classList.add('on');
+}
+
+/* 修复#14 - 装扮mode联动 */
+function switchDressMode(el, mode) {
+  const parent = el.closest('.mode-row');
+  parent.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.dress-sub').forEach(d=>d.style.display='none');
+  const target = document.getElementById('dress-'+mode);
+  if(target) target.style.display='block';
+}
+
+/* 修复#13#15#17 - 服装选择实时预览 */
+function pickCloth(el, part, color) {
+  const grid = el.closest('.item-grid');
+  grid.querySelectorAll('.item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+  if(part==='top') {
+    const jacket = document.getElementById('avJacket');
+    const body = document.getElementById('avBody');
+    const armL = document.getElementById('avArmL');
+    const armR = document.getElementById('avArmR');
+    if(color==='none') {
+      jacket.style.display='none'; body.style.background='#333';
+      armL.style.background='#FFDAB9'; armR.style.background='#FFDAB9';
+    } else {
+      jacket.style.display='block';
+      jacket.style.background='linear-gradient(180deg,'+color+','+color+')';
+      armL.style.background=color; armR.style.background=color;
+    }
+  } else if(part==='bottom') {
+    const legs = document.querySelectorAll('.av-leg');
+    if(color==='none') {
+      legs.forEach(l=>l.style.background='#FFE4C4');
+    } else {
+      legs.forEach(l=>l.style.background=color);
+    }
+  } else if(part==='shoes') {
+    const shoes = document.querySelectorAll('.av-shoe');
+    if(color==='none') {
+      shoes.forEach(s=>s.style.display='none');
+    } else {
+      shoes.forEach(s=>{s.style.display='block';s.style.background=color;});
+    }
+  } else if(part==='acc') {
+    const scarf = document.querySelector('.av-scarf');
+    const bag = document.querySelector('.av-bag');
+    scarf.style.display = (color==='scarf')?'block':'none';
+    bag.style.display = (color==='bag')?'block':'none';
+  }
+  captureState();
+}
+
+/* 修复#16 - 一键套装 */
+const outfits = {
+  campus: {top:'#1a3a6a',bottom:'#1a3a6a',shoes:'#fff',hair:'#2c2c2c'},
+  sport:  {top:'#333',bottom:'#2a2a2a',shoes:'#c44',hair:'#2c2c2c'},
+  cyber:  {top:'#4a2a6a',bottom:'#2a2a2a',shoes:'#6c5ce7',hair:'#FF69B4'},
+  retro:  {top:'#6a1a1a',bottom:'#e8d0b0',shoes:'#8B7355',hair:'#8B4513'},
+  formal: {top:'#333',bottom:'#2a2a2a',shoes:'#222',hair:'#2c2c2c'}
+};
+function applyOutfit(el, name) {
+  document.querySelectorAll('.outfit-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  const o = outfits[name];
+  document.getElementById('avJacket').style.display='block';
+  document.getElementById('avJacket').style.background='linear-gradient(180deg,'+o.top+','+o.top+')';
+  document.getElementById('avArmL').style.background=o.top;
+  document.getElementById('avArmR').style.background=o.top;
+  document.querySelectorAll('.av-leg').forEach(l=>l.style.background=o.bottom);
+  document.querySelectorAll('.av-shoe').forEach(s=>{s.style.display='block';s.style.background=o.shoes;});
+  document.getElementById('avHair').style.background=o.hair;
+  document.getElementById('avBangs').style.background=o.hair;
+  document.getElementById('avStrand').style.background=o.hair;
+  showToast('已应用「'+el.querySelector('.oc-name').textContent+'」套装');
+  captureState();
+}
+
+/* 原有功能保留 */
+function switchCat(el, idx) {
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.cat-content').forEach(c=>c.style.display='none');
+  document.getElementById('cat'+idx).style.display='block';
+}
+function selItem(el) {
+  const grid = el.closest('.item-grid');
+  grid.querySelectorAll('.item').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function switchMode(el) {
+  const parent = el.closest('.mode-row');
+  parent.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+}
+function pickColor(el, color) {
+  document.querySelectorAll('.cdot').forEach(d=>d.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('avHair').style.background=color;
+  document.getElementById('avBangs').style.background=color;
+  document.getElementById('avStrand').style.background=color;
+  document.getElementById('hexVal').value=color.replace('#','');
+}
+
+/* 修复#19#20#21 - 颜色系统 */
+let colorTarget = 'hair';
+let syncHairColor = true;
+
+function switchColorTarget(el, target) {
+  const parent = el.closest('.mode-row');
+  parent.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  colorTarget = target;
+  document.querySelectorAll('.color-target-panel').forEach(p=>p.style.display='none');
+  const panel = document.getElementById('colorPanel-'+target);
+  if(panel) panel.style.display='block';
+  document.getElementById('syncColorRow').style.display = (target==='hair')?'block':'none';
+}
+
+function applyColor(el, color) {
+  const panel = el.closest('.color-target-panel');
+  if(panel) panel.querySelectorAll('.cdot').forEach(d=>d.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('hexVal').value=color.replace('#','');
+  syncHsbFromHex(color);
+  if(colorTarget==='hair') {
+    document.getElementById('avHair').style.background=color;
+    if(syncHairColor) {
+      document.getElementById('avBangs').style.background=color;
+      document.getElementById('avStrand').style.background=color;
+    }
+  } else if(colorTarget==='skin') {
+    document.getElementById('avHead').style.background=color;
+  } else if(colorTarget==='eye') {
+    document.querySelectorAll('.av-eye').forEach(e=>e.style.background=color);
+  } else if(colorTarget==='cloth') {
+    document.getElementById('avJacket').style.background='linear-gradient(180deg,'+color+','+color+')';
+  }
+}
+
+function toggleSync() {
+  syncHairColor = !syncHairColor;
+  const toggle = document.getElementById('syncToggle');
+  const dot = document.getElementById('syncDot');
+  if(syncHairColor) {
+    toggle.style.background='#6c5ce7'; dot.style.right='2px'; dot.style.left='auto';
+  } else {
+    toggle.style.background='#ccc'; dot.style.left='2px'; dot.style.right='auto';
+  }
+}
+
+function hsbChanged() {
+  const h=document.getElementById('hueSlider').value;
+  const s=document.getElementById('satSlider').value;
+  const b=document.getElementById('briSlider').value;
+  const color = hsbToHex(h,s,b);
+  document.getElementById('hexVal').value=color.replace('#','');
+  applyColorDirect(color);
+}
+function hsbToHex(h,s,b) {
+  s/=100; b/=100;
+  const k=n=>(n+h/60)%6;
+  const f=n=>b*(1-s*Math.max(0,Math.min(k(n),4-k(n),1)));
+  const r=Math.round(255*f(5)),g=Math.round(255*f(3)),bl=Math.round(255*f(1));
+  return '#'+[r,g,bl].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function applyColorDirect(color) {
+  if(colorTarget==='hair') {
+    document.getElementById('avHair').style.background=color;
+    if(syncHairColor) { document.getElementById('avBangs').style.background=color; document.getElementById('avStrand').style.background=color; }
+  } else if(colorTarget==='skin') { document.getElementById('avHead').style.background=color;
+  } else if(colorTarget==='eye') { document.querySelectorAll('.av-eye').forEach(e=>e.style.background=color);
+  } else if(colorTarget==='cloth') { document.getElementById('avJacket').style.background='linear-gradient(180deg,'+color+','+color+')'; }
+  captureState();
+}
+function hexChanged() {
+  const v=document.getElementById('hexVal').value.replace('#','');
+  if(v.length===6){ applyColorDirect('#'+v); syncHsbFromHex('#'+v); }
+}
+function syncHsbFromHex(hex) {
+  hex=hex.replace('#','');
+  const r=parseInt(hex.substr(0,2),16)/255,g=parseInt(hex.substr(2,2),16)/255,b=parseInt(hex.substr(4,2),16)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0,s=max?d/max:0,v=max;
+  if(d){if(max===r)h=((g-b)/d+6)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
+  const hs=document.getElementById('hueSlider'),ss=document.getElementById('satSlider'),bs=document.getElementById('briSlider');
+  if(hs)hs.value=Math.round(h);if(ss)ss.value=Math.round(s*100);if(bs)bs.value=Math.round(v*100);
+}
+
+/* 修复#23#24#25 - 简化调整 */
+function switchAdjTarget(el, target) {
+  const parent = el.closest('.mode-row');
+  parent.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.adj-panel').forEach(p=>p.style.display='none');
+  document.getElementById('adj-'+target).style.display='block';
+}
+function applySimpleAdjust() {
+  const scale = document.getElementById('adjScale').value/100;
+  const offX = document.getElementById('adjX').value;
+  const offY = document.getElementById('adjY').value;
+  const char = document.getElementById('avatarChar');
+  let t = 'scale('+scale+') translate('+offX+'px,'+offY+'px)';
+  if(isFlipped) t = 'scaleX(-1) scale('+scale+') translate('+offX+'px,'+offY+'px)';
+  char.style.transform = t; char.style.animation='none';
+}
+function applyHeadAdjust() {
+  const v = document.getElementById('adjHeadSize').value/100;
+  const head = document.getElementById('avHead');
+  head.style.transform = 'translateX(-50%) scale('+v+')';
+}
+function applyLegAdjust() {
+  const v = document.getElementById('adjLeg').value;
+  const legH = 36 + (v/100)*40;
+  document.querySelectorAll('.av-leg').forEach(l=>l.style.height=legH+'px');
+}
+function resetAllAdjust() {
+  document.getElementById('adjScale').value=100;
+  document.getElementById('adjX').value=0;
+  document.getElementById('adjY').value=0;
+  document.getElementById('adjHeadSize').value=100;
+  document.getElementById('adjLeg').value=100;
+  const char = document.getElementById('avatarChar');
+  char.style.transform = isFlipped?'scaleX(-1)':'';
+  char.style.animation = isFlipped?'none':'idle-breathe 3s ease-in-out infinite';
+  document.getElementById('avHead').style.transform='translateX(-50%)';
+  document.querySelectorAll('.av-leg').forEach(l=>l.style.height='56px');
+  showToast('已全部重置');
+}
+function changeJacket(color) {
+  document.getElementById('avJacket').style.background='linear-gradient(180deg,'+color+','+color+')';
+  document.getElementById('avArmL').style.background=color;
+  document.getElementById('avArmR').style.background=color;
+}
+function updVal(input) {
+  const row = input.closest('.sl-row');
+  if(row) row.querySelector('.sl-val').textContent=parseFloat(input.value).toFixed(input.step=='0.1'?1:0);
+}
+function adjSlider(btn, delta) {
+  const row = btn.closest('.sl-row');
+  const input = row.querySelector('input[type=range]');
+  let val = parseFloat(input.value)+delta;
+  val = Math.max(parseFloat(input.min),Math.min(parseFloat(input.max),val));
+  input.value=val; updVal(input); applyAdjust();
+}
+
+/* 修复#26#28 - 真正的撤销/重做状态快照系统 */
+let stateHistory=[], stateIdx=-1;
+function captureState(){
+  const s={
+    hairBg:document.getElementById('avHair').style.background,
+    hairW:document.getElementById('avHair').style.width,
+    hairH:document.getElementById('avHair').style.height,
+    hairR:document.getElementById('avHair').style.borderRadius,
+    hairD:document.getElementById('avHair').style.display,
+    bangsBg:document.getElementById('avBangs').style.background,
+    bangsD:document.getElementById('avBangs').style.display,
+    strandBg:document.getElementById('avStrand').style.background,
+    headBg:document.getElementById('avHead').style.background,
+    headW:document.getElementById('avHead').style.width,
+    headH:document.getElementById('avHead').style.height,
+    headR:document.getElementById('avHead').style.borderRadius,
+    eyeBg:document.getElementById('avEyeL').style.background,
+    eyeW:document.getElementById('avEyeL').style.width,
+    eyeH:document.getElementById('avEyeL').style.height,
+    eyeR:document.getElementById('avEyeL').style.borderRadius,
+    jacketBg:document.getElementById('avJacket').style.background,
+    jacketD:document.getElementById('avJacket').style.display,
+    legBg:document.getElementById('avLegL').style.background,
+    legH:document.getElementById('avLegL').style.height,
+    shoeBg:document.getElementById('avShoeL').style.background,
+    shoeD:document.getElementById('avShoeL').style.display
+  };
+  if(stateIdx<stateHistory.length-1) stateHistory=stateHistory.slice(0,stateIdx+1);
+  stateHistory.push(JSON.stringify(s));
+  if(stateHistory.length>30) stateHistory.shift();
+  stateIdx=stateHistory.length-1;
+  updateUndoRedoUI();
+}
+function restoreState(json){
+  const s=JSON.parse(json);
+  const h=document.getElementById('avHair'); h.style.background=s.hairBg; h.style.width=s.hairW; h.style.height=s.hairH; h.style.borderRadius=s.hairR; h.style.display=s.hairD||'block';
+  const b=document.getElementById('avBangs'); b.style.background=s.bangsBg; b.style.display=s.bangsD||'block';
+  document.getElementById('avStrand').style.background=s.strandBg;
+  const hd=document.getElementById('avHead'); hd.style.background=s.headBg; hd.style.width=s.headW; hd.style.height=s.headH; hd.style.borderRadius=s.headR;
+  document.querySelectorAll('.av-eye').forEach(e=>{e.style.background=s.eyeBg;e.style.width=s.eyeW;e.style.height=s.eyeH;e.style.borderRadius=s.eyeR;});
+  const j=document.getElementById('avJacket'); j.style.background=s.jacketBg; j.style.display=s.jacketD||'block';
+  document.querySelectorAll('.av-leg').forEach(l=>{l.style.background=s.legBg;l.style.height=s.legH;});
+  document.querySelectorAll('.av-shoe').forEach(sh=>{sh.style.background=s.shoeBg;sh.style.display=s.shoeD||'block';});
+}
+function undoAction(){
+  if(stateIdx<=0){showToast('没有可撤销的操作');return;}
+  stateIdx--; restoreState(stateHistory[stateIdx]); updateUndoRedoUI(); showToast('已撤销');
+}
+function redoAction(){
+  if(stateIdx>=stateHistory.length-1){showToast('没有可重做的操作');return;}
+  stateIdx++; restoreState(stateHistory[stateIdx]); updateUndoRedoUI(); showToast('已重做');
+}
+function updateUndoRedoUI(){
+  const u=document.getElementById('undoBtn'),r=document.getElementById('redoBtn');
+  if(u) u.style.opacity=stateIdx>0?'1':'0.4';
+  if(r) r.style.opacity=stateIdx<stateHistory.length-1?'1':'0.4';
+}
+/* 修复#27 - 重置带确认 */
+function confirmReset(){
+  if(confirm('确定要重置 Avatar 到初始状态吗？\n所有未保存的修改将丢失。')) location.reload();
+}
+/* 修复#29#33#35 - 保存带动画+存入衣柜+完成引导(N11:仅首次弹) */
+let hasSavedOnce=false;
+function saveOutfit(){
+  const btn=document.querySelector('.save-btn');
+  const orig=btn.textContent;
+  btn.textContent='✓ 已保存'; btn.style.background='linear-gradient(135deg,#00b894,#00cec9)';
+  const state=stateHistory[stateIdx]||'{}';
+  const now=new Date();
+  const dateStr=(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+  savedOutfits.push({state:state,date:dateStr});
+  localStorage.setItem('avatarWardrobe',JSON.stringify(savedOutfits));
+  showToast('搭配已保存到「我的衣柜」');
+  setTimeout(()=>{
+    btn.textContent=orig;btn.style.background='linear-gradient(135deg,#6c5ce7,#a855f7)';
+    if(!hasSavedOnce){hasSavedOnce=true;showDoneGuide();}
+  },1200);
+}
+function goBack(){
+  if(confirm('有未保存的修改，确定返回吗？')) location.href='mobile-platform.html';
+}
+window.addEventListener('DOMContentLoaded',function(){setTimeout(captureState,100);});
+
+/* Toast */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1500);
+}
+
+/* 修复#30 新手引导 */
+let guideStep=0;
+const guideData=[
+  {icon:'🧬',title:'第 1 步：选择基础体型',desc:'男生 / 女生 / 中性'},
+  {icon:'💇',title:'第 2 步：选择发型和脸型',desc:'点击缩略图即可预览效果'},
+  {icon:'👕',title:'第 3 步：搭配服装',desc:'试试一键套装快速搞定'}
+];
+function nextGuideStep(){
+  guideStep++;
+  if(guideStep>=guideData.length){closeGuide();return;}
+  const d=guideData[guideStep];
+  document.getElementById('guideContent').innerHTML='<div class="gi">'+d.icon+'</div><div class="gt">'+d.title+'</div><div class="gd">'+d.desc+'</div>';
+  document.querySelectorAll('.guide-step').forEach((s,i)=>{s.className='guide-step'+(i===guideStep?' active':'');});
+  if(guideStep===guideData.length-1) document.getElementById('guideNextBtn').textContent='开始创建';
+}
+function closeGuide(){
+  document.getElementById('guideOverlay').style.display='none';
+  localStorage.setItem('avatarGuided','1');
+}
+if(!localStorage.getItem('avatarGuided')){
+  /* show guide on first visit */
+} else {
+  document.getElementById('guideOverlay').style.display='none';
+}
+
+/* 修复#31 随机生成 */
+function randomAvatar(){
+  const hIdx=Math.floor(Math.random()*hairStyles.length);
+  const fIdx=Math.floor(Math.random()*faceStyles.length);
+  const eIdx=Math.floor(Math.random()*eyeStyles.length);
+  const colors=['#2c2c2c','#8B4513','#FFD700','#FF69B4','#4169E1','#FF4500','#00CED1','#DDA0DD'];
+  const skinColors=['#FDEBD0','#FFE4C4','#F5CBA7','#E0AC69','#C68642'];
+  const jacketColors=['#5a5a3a','#1a3a6a','#6a1a1a','#1a6a3a','#4a2a6a','#333','#c4a35a'];
+  const hc=colors[Math.floor(Math.random()*colors.length)];
+  const sc=skinColors[Math.floor(Math.random()*skinColors.length)];
+  const jc=jacketColors[Math.floor(Math.random()*jacketColors.length)];
+  const hs=hairStyles[hIdx]; const fs=faceStyles[fIdx]; const es=eyeStyles[eIdx];
+  const hair=document.getElementById('avHair'),bangs=document.getElementById('avBangs'),strand=document.getElementById('avStrand');
+  if(hs.w===0){hair.style.display='none';bangs.style.display='none';strand.style.display='none';}
+  else{hair.style.display='block';bangs.style.display='block';strand.style.display='block';hair.style.width=hs.w+'px';hair.style.height=hs.h+'px';hair.style.borderRadius=hs.r;}
+  hair.style.background=hc; bangs.style.background=hc; strand.style.background=hc;
+  const head=document.getElementById('avHead'); head.style.width=fs.w+'px';head.style.height=fs.h+'px';head.style.borderRadius=fs.r;head.style.background=sc;
+  document.querySelectorAll('.av-eye').forEach(e=>{e.style.width=es.w+'px';e.style.height=es.h+'px';e.style.borderRadius=es.r;});
+  document.getElementById('avJacket').style.background='linear-gradient(180deg,'+jc+','+jc+')';
+  document.getElementById('avJacket').style.display='block';
+  captureState();
+  showToast('🎲 随机造型已生成');
+}
+
+/* 长按连续快切 */
+let rapidTimer=null, rapidDelay=null;
+function startRapid(){
+  rapidDelay=setTimeout(()=>{
+    document.getElementById('diceBtn').classList.add('rapid');
+    document.getElementById('rapidHint').classList.add('show');
+    rapidTimer=setInterval(()=>{randomAvatarSilent();},600);
+  },400);
+}
+function stopRapid(){
+  clearTimeout(rapidDelay);
+  if(rapidTimer){clearInterval(rapidTimer);rapidTimer=null;
+    document.getElementById('diceBtn').classList.remove('rapid');
+    document.getElementById('rapidHint').classList.remove('show');
+    captureState();showToast('已停止，当前造型已保留');
+  }
+}
+function randomAvatarSilent(){
+  const hIdx=Math.floor(Math.random()*hairStyles.length);
+  const fIdx=Math.floor(Math.random()*faceStyles.length);
+  const eIdx=Math.floor(Math.random()*eyeStyles.length);
+  const colors=['#2c2c2c','#8B4513','#FFD700','#FF69B4','#4169E1','#FF4500','#00CED1','#DDA0DD'];
+  const skinColors=['#FDEBD0','#FFE4C4','#F5CBA7','#E0AC69','#C68642'];
+  const jacketColors=['#5a5a3a','#1a3a6a','#6a1a1a','#1a6a3a','#4a2a6a','#333'];
+  const hc=colors[Math.floor(Math.random()*colors.length)];
+  const sc=skinColors[Math.floor(Math.random()*skinColors.length)];
+  const jc=jacketColors[Math.floor(Math.random()*jacketColors.length)];
+  const hs=hairStyles[hIdx],fs=faceStyles[fIdx],es=eyeStyles[eIdx];
+  const hair=document.getElementById('avHair'),bangs=document.getElementById('avBangs'),strand=document.getElementById('avStrand');
+  if(hs.w===0){hair.style.display='none';bangs.style.display='none';strand.style.display='none';}
+  else{hair.style.display='block';bangs.style.display='block';strand.style.display='block';hair.style.width=hs.w+'px';hair.style.height=hs.h+'px';hair.style.borderRadius=hs.r;}
+  hair.style.background=hc;bangs.style.background=hc;strand.style.background=hc;
+  const head=document.getElementById('avHead');head.style.width=fs.w+'px';head.style.height=fs.h+'px';head.style.borderRadius=fs.r;head.style.background=sc;
+  document.querySelectorAll('.av-eye').forEach(e=>{e.style.width=es.w+'px';e.style.height=es.h+'px';e.style.borderRadius=es.r;});
+  document.getElementById('avJacket').style.background='linear-gradient(180deg,'+jc+','+jc+')';
+  document.getElementById('avJacket').style.display='block';
+}
+
+/* AI 辅助功能 */
+function fillAiPrompt(text){document.getElementById('aiTextInput').value=text;}
+function showAiLoading(){document.getElementById('aiLoading').style.display='block';document.getElementById('aiResult').style.display='none';}
+function showAiResult(text){document.getElementById('aiLoading').style.display='none';document.getElementById('aiResult').style.display='block';document.getElementById('aiResultText').textContent=text;}
+
+function aiGenFromText(){
+  const text=document.getElementById('aiTextInput').value.trim();
+  if(!text){showToast('请输入描述');return;}
+  showAiLoading();
+  setTimeout(()=>{
+    let preset='cool';
+    if(/粉|甜|可爱|公主|萌/.test(text)) preset='sweet';
+    else if(/赛博|朋克|科技|蓝/.test(text)) preset='cyber';
+    else if(/忍者|火影|暗|黑|哥特/.test(text)) preset='dark';
+    else if(/森|自然|文艺|复古/.test(text)) preset='nature';
+    applyPreset(preset);
+    showAiResult('AI 已根据「'+text+'」生成匹配造型。可在其他 Tab 微调。');
+    document.getElementById('aiTextInput').value='';
+    document.getElementById('aiTextInput').placeholder='继续描述想修改的部分...';
+  },1800);
+}
+function aiPhotoToAvatar(){
+  const inp=document.getElementById('aiFileInput');
+  inp.accept='image/*';inp.setAttribute('capture','user');
+  inp.onchange=function(){
+    showAiLoading();
+    setTimeout(()=>{
+      randomAvatar();
+      showAiResult('AI 已分析面部特征：圆脸 · 短发 · 自然肤色。可在形体 Tab 微调。');
+    },2000);
+  };
+  inp.click();
+}
+function aiRefImage(){
+  const inp=document.getElementById('aiFileInput');
+  inp.accept='image/*';inp.removeAttribute('capture');
+  inp.onchange=function(){
+    showAiLoading();
+    setTimeout(()=>{
+      applyPreset('cyber');
+      showAiResult('AI 已分析参考图风格：赛博朋克 · 冷色系 · 机能装备风。可继续微调。');
+    },2000);
+  };
+  inp.click();
+}
+function aiModify(){
+  const text=document.getElementById('aiTextInput').value.trim();
+  if(!text){showToast('请在上方输入框描述想修改的内容');return;}
+  showAiLoading();
+  setTimeout(()=>{
+    if(/发色|头发|蓝/.test(text)){
+      document.getElementById('avHair').style.background='#4169E1';
+      document.getElementById('avBangs').style.background='#4169E1';
+      document.getElementById('avStrand').style.background='#4169E1';
+    } else if(/衣服|外套|红/.test(text)){
+      document.getElementById('avJacket').style.background='linear-gradient(180deg,#6a1a1a,#5a0a0a)';
+    }
+    captureState();
+    showAiResult('AI 已根据「'+text+'」完成微调。');
+    document.getElementById('aiTextInput').value='';
+  },1500);
+}
+function aiSmartMatch(){
+  showAiLoading();
+  setTimeout(()=>{
+    const schemes=[
+      {hair:'#2c2c2c',jacket:'#1a3a6a',legs:'#2a2a2a',shoes:'#fff',name:'经典蓝白'},
+      {hair:'#FF69B4',jacket:'#4a2a6a',legs:'#2a2a2a',shoes:'#6c5ce7',name:'梦幻紫粉'},
+      {hair:'#8B4513',jacket:'#1a6a3a',legs:'#e8d0b0',shoes:'#8B7355',name:'自然森林'}
+    ];
+    const s=schemes[Math.floor(Math.random()*schemes.length)];
+    document.getElementById('avHair').style.background=s.hair;
+    document.getElementById('avBangs').style.background=s.hair;
+    document.getElementById('avStrand').style.background=s.hair;
+    document.getElementById('avJacket').style.background='linear-gradient(180deg,'+s.jacket+','+s.jacket+')';
+    document.querySelectorAll('.av-leg').forEach(l=>l.style.background=s.legs);
+    document.querySelectorAll('.av-shoe').forEach(sh=>{sh.style.background=s.shoes;sh.style.display='block';});
+    captureState();
+    showAiResult('AI 推荐配色方案「'+s.name+'」已应用。');
+  },1500);
+}
+
+/* 修复#32 预设模板 */
+const presets={
+  cool:{hair:4,face:1,eye:1,hairC:'#2c2c2c',skin:'#FFE4C4',jacket:'#333',legs:'#2a2a2a',shoes:'#222'},
+  sweet:{hair:6,face:0,eye:2,hairC:'#FFB6C1',skin:'#FDEBD0',jacket:'#FF69B4',legs:'#1a3a6a',shoes:'#fff'},
+  cyber:{hair:3,face:3,eye:0,hairC:'#4169E1',skin:'#F5CBA7',jacket:'#4a2a6a',legs:'#2a2a2a',shoes:'#6c5ce7'},
+  nature:{hair:1,face:4,eye:0,hairC:'#8B4513',skin:'#FFE4C4',jacket:'#1a6a3a',legs:'#e8d0b0',shoes:'#8B7355'},
+  dark:{hair:2,face:2,eye:3,hairC:'#333',skin:'#F5CBA7',jacket:'#333',legs:'#2a2a2a',shoes:'#222'}
+};
+function applyPreset(name){
+  const p=presets[name]; const hs=hairStyles[p.hair]; const fs=faceStyles[p.face]; const es=eyeStyles[p.eye];
+  const hair=document.getElementById('avHair'),bangs=document.getElementById('avBangs'),strand=document.getElementById('avStrand');
+  if(hs.w===0){hair.style.display='none';bangs.style.display='none';strand.style.display='none';}
+  else{hair.style.display='block';bangs.style.display='block';strand.style.display='block';hair.style.width=hs.w+'px';hair.style.height=hs.h+'px';hair.style.borderRadius=hs.r;}
+  hair.style.background=p.hairC;bangs.style.background=p.hairC;strand.style.background=p.hairC;
+  const head=document.getElementById('avHead');head.style.width=fs.w+'px';head.style.height=fs.h+'px';head.style.borderRadius=fs.r;head.style.background=p.skin;
+  document.querySelectorAll('.av-eye').forEach(e=>{e.style.width=es.w+'px';e.style.height=es.h+'px';e.style.borderRadius=es.r;});
+  document.getElementById('avJacket').style.background='linear-gradient(180deg,'+p.jacket+','+p.jacket+')';
+  document.getElementById('avJacket').style.display='block';
+  document.getElementById('avArmL').style.background=p.jacket;
+  document.getElementById('avArmR').style.background=p.jacket;
+  document.querySelectorAll('.av-leg').forEach(l=>l.style.background=p.legs);
+  document.querySelectorAll('.av-shoe').forEach(s=>{s.style.background=p.shoes;s.style.display='block';});
+  captureState();
+  showToast('已应用预设模板');
+}
+
+/* 修复#33 衣柜 */
+let savedOutfits=JSON.parse(localStorage.getItem('avatarWardrobe')||'[]');
+function openWardrobe(){closeAllOverlays();document.getElementById('wardrobeOverlay').style.display='flex';renderWardrobe();}
+function closeWardrobe(){document.getElementById('wardrobeOverlay').style.display='none';}
+function renderWardrobe(){
+  const list=document.getElementById('wardList');
+  let html='<div class="ward-item" onclick="loadWardItem(-1)"><div class="wi-avatar">🧑</div><div class="wi-name">默认造型</div><div class="wi-date">系统预设</div></div>';
+  savedOutfits.forEach((o,i)=>{
+    html+='<div class="ward-item" onclick="loadWardItem('+i+')"><div class="wi-avatar">👤</div><div class="wi-name">搭配 '+(i+1)+'</div><div class="wi-date">'+o.date+'</div></div>';
+  });
+  if(savedOutfits.length===0) html+='<div class="ward-empty">还没有保存的搭配</div>';
+  list.innerHTML=html;
+}
+function loadWardItem(idx){
+  if(idx===-1){
+    if(stateHistory.length>0){restoreState(stateHistory[0]);stateIdx=0;updateUndoRedoUI();}
+    closeWardrobe(); showToast('已恢复默认造型');return;
+  }
+  if(idx>=0&&idx<savedOutfits.length){
+    restoreState(savedOutfits[idx].state);
+    closeWardrobe(); showToast('已加载搭配 '+(idx+1));
+  }
+}
+
+/* 修复#34 导出分享 + N13弹层互斥 */
+function closeAllOverlays(){
+  ['exportOverlay','wardrobeOverlay','settingsOverlay','doneOverlay','guideOverlay'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+}
+function openExport(){closeAllOverlays();document.getElementById('exportOverlay').style.display='flex';}
+function closeExport(){document.getElementById('exportOverlay').style.display='none';}
+function exportAs(type){
+  const names={avatar:'角色立绘',headshot:'头像图',sticker:'表情包',share:'分享卡片'};
+  closeExport();
+  showToast('正在生成'+names[type]+'...');
+  setTimeout(()=>showToast(names[type]+' 已保存到相册 ✓'),1500);
+}
+
+/* 修复#35 完成引导 */
+function showDoneGuide(){closeAllOverlays();document.getElementById('doneOverlay').style.display='flex';}
+function closeDone(){document.getElementById('doneOverlay').style.display='none';}
+function goToGame(){closeDone();showToast('正在进入游戏...');setTimeout(()=>location.href='mobile-game.html',800);}
+function setAsProfile(){closeDone();showToast('已设为社交头像 ✓');}
+
+/* 修复#36 设置 */
+function openSettings(){closeAllOverlays();document.getElementById('settingsOverlay').style.display='flex';}
+function closeSettings(){document.getElementById('settingsOverlay').style.display='none';}
+
+/* C1-C7: 快速/进阶模式切换 */
+let advMode = localStorage.getItem('avatarAdvMode')==='1';
+function toggleAdvMode(){
+  advMode=!advMode;
+  localStorage.setItem('avatarAdvMode',advMode?'1':'0');
+  applyMode();
+}
+function applyMode(){
+  document.body.classList.toggle('adv-mode',advMode);
+  const tog=document.getElementById('modeToggle');
+  if(tog){tog.classList.toggle('on',advMode);}
+  /* 如果当前在进阶Tab上且切回快速模式，跳到形体Tab */
+  if(!advMode){
+    const activeCat=document.querySelector('.cat-tab.on');
+    if(activeCat){
+      const idx=Array.from(activeCat.parentNode.children).indexOf(activeCat);
+      if(idx===2||idx===3){
+        document.querySelector('.cat-tab').click();
+      }
+    }
+  }
+}
+applyMode();
+
+/* C1: 颜色高级区折叠 */
+function toggleColorAdv(){
+  const p=document.getElementById('colorAdvPanel');
+  const a=document.getElementById('colorAdvArrow');
+  if(p.classList.contains('open')){p.classList.remove('open');a.textContent='▾';}
+  else{p.classList.add('open');a.textContent='▴';}
+}
+</script>
+</body>
+</html>

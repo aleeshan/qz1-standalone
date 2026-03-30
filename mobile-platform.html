@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>移动端 - 平台面板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#1a1a2e;color:#333;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:2px;}
+
+.back-link{position:fixed;top:20px;left:20px;color:rgba(255,255,255,.5);font-size:13px;text-decoration:none;z-index:999;background:rgba(0,0,0,.5);padding:6px 14px;border-radius:8px;}
+.back-link:hover{color:#fff;}
+.page-title{position:fixed;top:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:rgba(255,255,255,.6);z-index:999;}
+.nav-btns{position:fixed;top:20px;right:20px;display:flex;gap:8px;z-index:999;}
+.nav-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);text-decoration:none;transition:all .2s;}
+.nav-btn:hover{background:rgba(255,255,255,.2);color:#fff;}
+
+/* Phone frame */
+.phone{width:375px;height:812px;background:#f5f5f7;border-radius:44px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 3px #ddd;}
+.phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#000;border-radius:0 0 18px 18px;z-index:200;}
+.phone .status-bar{position:absolute;top:0;left:0;right:0;height:44px;z-index:150;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11px;font-weight:600;color:#000;}
+
+/* Game backdrop (visible behind panel) */
+.game-backdrop{position:absolute;inset:0;background:linear-gradient(180deg,#87CEEB 0%,#98FB98 60%,#228B22 100%);filter:brightness(.7) blur(2px);}
+
+/* Half-screen panel */
+.panel{position:absolute;bottom:0;left:0;right:0;height:65%;background:#fff;border-radius:20px 20px 0 0;z-index:100;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.15);transition:transform .35s cubic-bezier(.32,.72,.24,1);}
+.panel.hide{transform:translateY(100%);}
+.panel .handle{width:36px;height:4px;background:#ddd;border-radius:2px;margin:10px auto 0;}
+.panel .close-btn{position:absolute;top:12px;right:16px;width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#999;cursor:pointer;}
+
+/* Tabs */
+.panel-tabs{display:flex;padding:12px 16px 0;gap:2px;border-bottom:1px solid #f0f0f0;}
+.ptab{padding:8px 12px;font-size:12px;font-weight:500;color:#999;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.ptab.on{color:#6c5ce7;border-bottom-color:#6c5ce7;font-weight:600;}
+
+/* Tab content */
+.tab-content{flex:1;overflow-y:auto;display:none;padding:16px;}
+.tab-content.on{display:block;}
+
+/* ---- World Tab ---- */
+.section-title{font-size:13px;font-weight:700;color:#333;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.world-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.world-card{border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;transition:all .2s;}
+.world-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.1);}
+.world-card .thumb{height:90px;background:linear-gradient(135deg,#667eea,#764ba2);position:relative;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.world-card .thumb.t2{background:linear-gradient(135deg,#f093fb,#f5576c);}
+.world-card .thumb.t3{background:linear-gradient(135deg,#4facfe,#00f2fe);}
+.world-card .thumb.t4{background:linear-gradient(135deg,#43e97b,#38f9d7);}
+.world-card .thumb .tag{position:absolute;top:6px;left:6px;padding:2px 6px;border-radius:4px;font-size:8px;font-weight:600;color:#fff;background:rgba(0,0,0,.3);}
+.world-card .thumb .players{position:absolute;bottom:6px;right:6px;padding:2px 6px;border-radius:4px;font-size:8px;color:#fff;background:rgba(0,0,0,.3);}
+.world-card .winfo{padding:8px 10px;}
+.world-card .winfo h4{font-size:11px;font-weight:600;color:#333;margin-bottom:2px;}
+.world-card .winfo p{font-size:9px;color:#999;}
+
+/* ---- Profile Tab ---- */
+.profile-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;padding:16px;background:#f8f8fa;border-radius:16px;}
+.profile-avatar{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#6c5ce7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.profile-info h3{font-size:15px;font-weight:700;color:#333;}
+.profile-info .pid{font-size:10px;color:#999;margin-top:2px;}
+.profile-info .level{display:inline-block;padding:2px 8px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border-radius:4px;font-size:9px;font-weight:600;color:#fff;margin-top:4px;}
+.stat-row{display:flex;gap:8px;margin-bottom:16px;}
+.stat-box{flex:1;text-align:center;padding:12px 8px;background:#f8f8fa;border-radius:12px;}
+.stat-box .num{font-size:18px;font-weight:700;color:#6c5ce7;}
+.stat-box .lab{font-size:9px;color:#999;margin-top:2px;}
+.menu-list{display:flex;flex-direction:column;gap:2px;}
+.menu-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;cursor:pointer;transition:background .2s;}
+.menu-item:hover{background:#f5f5f7;}
+.menu-item .mi-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.menu-item .mi-text{font-size:13px;font-weight:500;color:#333;flex:1;}
+.menu-item .mi-arrow{color:#ccc;font-size:14px;}
+
+/* ---- Activity Tab ---- */
+.activity-card{background:linear-gradient(135deg,#6c5ce7,#a855f7);border-radius:16px;padding:18px;margin-bottom:12px;color:#fff;cursor:pointer;transition:all .2s;}
+.activity-card:hover{transform:translateY(-2px);}
+.activity-card.hot{background:linear-gradient(135deg,#f97316,#ef4444);}
+.activity-card.green{background:linear-gradient(135deg,#22c55e,#059669);}
+.activity-card h4{font-size:14px;font-weight:700;margin-bottom:4px;}
+.activity-card p{font-size:10px;opacity:.8;margin-bottom:8px;}
+.activity-card .a-btn{display:inline-block;padding:5px 14px;background:rgba(255,255,255,.2);border-radius:8px;font-size:10px;font-weight:600;}
+.activity-progress{margin-top:8px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden;}
+.activity-progress .fill{height:100%;background:#fff;border-radius:2px;}
+
+/* ---- Ranking Tab ---- */
+.rank-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.rtab{padding:5px 12px;border-radius:8px;font-size:11px;font-weight:500;background:#f0f0f2;color:#666;cursor:pointer;transition:all .2s;}
+.rtab.on{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.rank-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:4px;transition:background .2s;}
+.rank-item:hover{background:#f8f8fa;}
+.rank-num{width:22px;font-size:14px;font-weight:700;text-align:center;}
+.rank-num.gold{color:#fbbf24;}
+.rank-num.silver{color:#94a3b8;}
+.rank-num.bronze{color:#d97706;}
+.rank-avatar{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.rank-info{flex:1;}
+.rank-info h4{font-size:12px;font-weight:600;color:#333;}
+.rank-info p{font-size:9px;color:#999;}
+.rank-score{font-size:13px;font-weight:700;color:#6c5ce7;}
+
+/* ---- Settings Tab ---- */
+.set-group{margin-bottom:16px;}
+.set-group h4{font-size:11px;color:#999;font-weight:500;margin-bottom:8px;padding-left:4px;}
+.set-item{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff;border-radius:12px;margin-bottom:2px;}
+.set-item .si-icon{font-size:16px;width:24px;text-align:center;}
+.set-item .si-text{flex:1;font-size:13px;color:#333;}
+.set-item .si-val{font-size:11px;color:#999;}
+.set-item .toggle{width:42px;height:24px;border-radius:12px;background:#ddd;position:relative;cursor:pointer;transition:background .2s;}
+.set-item .toggle.on{background:#6c5ce7;}
+.set-item .toggle::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.15);}
+.set-item .toggle.on::after{transform:translateX(18px);}
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back-link">← 返回</a>
+<span class="page-title">📱 移动端 · 平台面板</span>
+<div class="nav-btns">
+  <a href="mobile-game.html" class="nav-btn">🎯 游戏界面</a>
+  <a href="mobile-avatar.html" class="nav-btn">👤 Avatar</a>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="status-bar"><span>16:52</span><span>📶 WiFi 🔋</span></div>
+  <div class="game-backdrop"></div>
+
+  <!-- Half-screen Panel -->
+  <div class="panel" id="panel">
+    <div class="handle"></div>
+    <div class="close-btn" onclick="location.href='mobile-game.html'">✕</div>
+
+    <div class="panel-tabs">
+      <div class="ptab on" onclick="switchTab(this,0)">🌍 世界</div>
+      <div class="ptab" onclick="switchTab(this,1)">👤 我的</div>
+      <div class="ptab" onclick="switchTab(this,2)">🎉 活动</div>
+      <div class="ptab" onclick="switchTab(this,3)">🏆 排行</div>
+      <div class="ptab" onclick="switchTab(this,4)">⚙ 设置</div>
+    </div>
+
+    <!-- World -->
+    <div class="tab-content on" id="tab0">
+      <div class="section-title">🔥 热门推荐</div>
+      <div class="world-grid">
+        <div class="world-card" onclick="location.href='mobile-game.html'">
+          <div class="thumb"><span class="tag">FPS</span>🔫<span class="players">👥 1.2k</span></div>
+          <div class="winfo"><h4>城市废墟FPS对战</h4><p>多人竞技 · 射击</p></div>
+        </div>
+        <div class="world-card">
+          <div class="thumb t2"><span class="tag">社交</span>🐺<span class="players">👥 856</span></div>
+          <div class="winfo"><h4>2D狼人杀</h4><p>社交推理 · 多人</p></div>
+        </div>
+        <div class="world-card">
+          <div class="thumb t3"><span class="tag">闯关</span>🍄<span class="players">👥 2.3k</span></div>
+          <div class="winfo"><h4>超级冒险岛</h4><p>经典横版 · 冒险</p></div>
+        </div>
+        <div class="world-card">
+          <div class="thumb t4"><span class="tag">创意</span>🏰<span class="players">👥 567</span></div>
+          <div class="winfo"><h4>方块建造世界</h4><p>沙盒 · 创造</p></div>
+        </div>
+      </div>
+      <div class="section-title">⭐ 新上线</div>
+      <div class="world-grid">
+        <div class="world-card">
+          <div class="thumb" style="background:linear-gradient(135deg,#fa709a,#fee140);"><span class="tag">NEW</span>🎵<span class="players">👥 234</span></div>
+          <div class="winfo"><h4>音律达人</h4><p>音游 · 节奏</p></div>
+        </div>
+        <div class="world-card">
+          <div class="thumb" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb);"><span class="tag">NEW</span>🏎<span class="players">👥 189</span></div>
+          <div class="winfo"><h4>极速赛车</h4><p>竞速 · 多人</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile -->
+    <div class="tab-content" id="tab1">
+      <!-- Avatar 大展示区 -->
+      <div style="background:linear-gradient(135deg,#ede9fe,#dbeafe);border-radius:18px;padding:20px;margin-bottom:16px;display:flex;align-items:center;gap:16px;position:relative;overflow:hidden;">
+        <!-- Avatar人物 -->
+        <div style="position:relative;width:80px;height:120px;flex-shrink:0;">
+          <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:56px;height:32px;background:#2c2c2c;border-radius:28px 28px 8px 8px;z-index:3;"></div>
+          <div style="position:absolute;top:2px;left:50%;transform:translateX(-50%);width:40px;height:14px;background:#3a3a3a;border-radius:20px;z-index:4;"></div>
+          <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#FFE4C4,#FFDAB9);position:absolute;top:4px;left:50%;transform:translateX(-50%);border:2px solid #FFCC80;z-index:2;display:flex;align-items:center;justify-content:center;">
+            <div style="display:flex;gap:8px;margin-top:-4px;">
+              <div style="width:8px;height:10px;background:linear-gradient(180deg,#4a90d9,#6ab0ff);border-radius:50%;border:1px solid #3a7bc8;position:relative;"><div style="position:absolute;top:1px;right:1px;width:3px;height:3px;background:#fff;border-radius:50%;"></div></div>
+              <div style="width:8px;height:10px;background:linear-gradient(180deg,#4a90d9,#6ab0ff);border-radius:50%;border:1px solid #3a7bc8;position:relative;"><div style="position:absolute;top:1px;right:1px;width:3px;height:3px;background:#fff;border-radius:50%;"></div></div>
+            </div>
+          </div>
+          <div style="position:absolute;top:42px;left:50%;transform:translateX(-50%);width:12px;height:14px;background:#cc4444;border-radius:0 0 3px 3px;z-index:2;"></div>
+          <div style="position:absolute;top:44px;left:50%;transform:translateX(-50%);width:48px;height:44px;background:linear-gradient(180deg,#5a5a3a,#4a4a2a);border-radius:8px 8px 4px 4px;z-index:1;"></div>
+          <div style="position:absolute;top:88px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:1;">
+            <div style="width:16px;height:24px;background:#2a2a2a;border-radius:3px 3px 4px 4px;"></div>
+            <div style="width:16px;height:24px;background:#2a2a2a;border-radius:3px 3px 4px 4px;"></div>
+          </div>
+        </div>
+        <!-- Info -->
+        <div style="flex:1;">
+          <h3 style="font-size:17px;font-weight:700;color:#333;margin-bottom:2px;">RuoSong</h3>
+          <div style="font-size:10px;color:#888;margin-bottom:6px;">ID: 20260328</div>
+          <span style="display:inline-block;padding:3px 10px;background:linear-gradient(135deg,#6c5ce7,#a855f7);border-radius:6px;font-size:10px;font-weight:600;color:#fff;">Lv.15 创造者</span>
+          <div style="margin-top:8px;">
+            <a href="mobile-avatar.html" style="display:inline-flex;align-items:center;gap:4px;padding:5px 12px;background:#fff;border-radius:8px;font-size:10px;font-weight:600;color:#6c5ce7;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer;">✏️ 编辑Avatar</a>
+          </div>
+        </div>
+        <!-- 装饰 -->
+        <div style="position:absolute;top:-10px;right:-10px;width:60px;height:60px;background:rgba(108,92,231,.08);border-radius:50%;"></div>
+        <div style="position:absolute;bottom:-16px;right:30px;width:40px;height:40px;background:rgba(168,85,247,.06);border-radius:50%;"></div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box"><div class="num">128</div><div class="lab">游戏时长(h)</div></div>
+        <div class="stat-box"><div class="num">36</div><div class="lab">游玩地图</div></div>
+        <div class="stat-box"><div class="num">5</div><div class="lab">创作作品</div></div>
+        <div class="stat-box"><div class="num">89</div><div class="lab">好友</div></div>
+      </div>
+      <div class="menu-list">
+        <div class="menu-item" onclick="location.href='mobile-avatar.html'">
+          <div class="mi-icon" style="background:#ede9fe;">👤</div>
+          <span class="mi-text">我的 Avatar</span><span class="mi-arrow">›</span>
+        </div>
+        <div class="menu-item">
+          <div class="mi-icon" style="background:#fef3c7;">🎒</div>
+          <span class="mi-text">背包</span><span class="mi-arrow">›</span>
+        </div>
+        <div class="menu-item">
+          <div class="mi-icon" style="background:#dbeafe;">🏆</div>
+          <span class="mi-text">成就</span><span class="mi-arrow">›</span>
+        </div>
+        <div class="menu-item">
+          <div class="mi-icon" style="background:#fce7f3;">💌</div>
+          <span class="mi-text">好友</span><span class="mi-arrow">›</span>
+        </div>
+        <div class="menu-item">
+          <div class="mi-icon" style="background:#d1fae5;">📊</div>
+          <span class="mi-text">我的创作</span><span class="mi-arrow">›</span>
+        </div>
+        <div class="menu-item">
+          <div class="mi-icon" style="background:#fee2e2;">💰</div>
+          <span class="mi-text">收益中心</span><span class="mi-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity -->
+    <div class="tab-content" id="tab2">
+      <div class="activity-card hot">
+        <h4>🔥 暑期狂欢季</h4>
+        <p>完成每日任务赢取限定皮肤和平台货币</p>
+        <div class="activity-progress"><div class="fill" style="width:65%;"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <span style="font-size:9px;opacity:.7;">进度 65%</span>
+          <span class="a-btn">去完成</span>
+        </div>
+      </div>
+      <div class="activity-card">
+        <h4>🎮 创作达人挑战</h4>
+        <p>使用Vibe Coding创作游戏，赢取创作者专属奖励</p>
+        <span class="a-btn">了解详情</span>
+      </div>
+      <div class="activity-card green">
+        <h4>🤝 邀请好友赢奖励</h4>
+        <p>分享游戏给好友，每邀请1人可获得50平台币</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <span style="font-size:9px;opacity:.7;">已邀请 3/10 人</span>
+          <span class="a-btn">分享邀请</span>
+        </div>
+      </div>
+      <div class="activity-card" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);">
+        <h4>🏅 FPS二创大赛</h4>
+        <p>基于FPS模板进行二次创作，优秀作品赢取现金奖励</p>
+        <span class="a-btn">参与活动</span>
+      </div>
+    </div>
+
+    <!-- Ranking -->
+    <div class="tab-content" id="tab3">
+      <div class="rank-tabs">
+        <div class="rtab on" onclick="this.parentElement.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));this.classList.add('on');">热门地图</div>
+        <div class="rtab" onclick="this.parentElement.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));this.classList.add('on');">创作者</div>
+        <div class="rtab" onclick="this.parentElement.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));this.classList.add('on');">好友</div>
+      </div>
+      <div class="rank-item"><span class="rank-num gold">1</span><div class="rank-avatar" style="background:#fef3c7;">🔫</div><div class="rank-info"><h4>城市废墟FPS对战</h4><p>by CoolCreator · 射击</p></div><span class="rank-score">12.5w</span></div>
+      <div class="rank-item"><span class="rank-num silver">2</span><div class="rank-avatar" style="background:#fce7f3;">🐺</div><div class="rank-info"><h4>2D狼人杀</h4><p>by GameMaster · 社交</p></div><span class="rank-score">8.9w</span></div>
+      <div class="rank-item"><span class="rank-num bronze">3</span><div class="rank-avatar" style="background:#dbeafe;">🍄</div><div class="rank-info"><h4>超级冒险岛</h4><p>by PixelKing · 冒险</p></div><span class="rank-score">7.2w</span></div>
+      <div class="rank-item"><span class="rank-num">4</span><div class="rank-avatar" style="background:#d1fae5;">🏰</div><div class="rank-info"><h4>方块建造世界</h4><p>by BuilderX · 沙盒</p></div><span class="rank-score">5.1w</span></div>
+      <div class="rank-item"><span class="rank-num">5</span><div class="rank-avatar" style="background:#ede9fe;">🎵</div><div class="rank-info"><h4>音律达人</h4><p>by RhythmPro · 音游</p></div><span class="rank-score">3.8w</span></div>
+      <div class="rank-item"><span class="rank-num">6</span><div class="rank-avatar" style="background:#fef9c3;">🏎</div><div class="rank-info"><h4>极速赛车</h4><p>by SpeedDemon · 竞速</p></div><span class="rank-score">2.6w</span></div>
+    </div>
+
+    <!-- Settings -->
+    <div class="tab-content" id="tab4">
+      <div class="set-group">
+        <h4>游戏设置</h4>
+        <div class="set-item"><span class="si-icon">🔊</span><span class="si-text">音效</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="set-item"><span class="si-icon">🎵</span><span class="si-text">背景音乐</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="set-item"><span class="si-icon">📳</span><span class="si-text">振动反馈</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="set-item"><span class="si-icon">🎯</span><span class="si-text">画质</span><span class="si-val">高清 ›</span></div>
+        <div class="set-item"><span class="si-icon">📐</span><span class="si-text">操控灵敏度</span><span class="si-val">中 ›</span></div>
+      </div>
+      <div class="set-group">
+        <h4>社交设置</h4>
+        <div class="set-item"><span class="si-icon">💬</span><span class="si-text">接收消息</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="set-item"><span class="si-icon">👥</span><span class="si-text">允许陌生人邀请</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="set-group">
+        <h4>其他</h4>
+        <div class="set-item"><span class="si-icon">📋</span><span class="si-text">用户协议</span><span class="si-val">›</span></div>
+        <div class="set-item"><span class="si-icon">🔒</span><span class="si-text">隐私政策</span><span class="si-val">›</span></div>
+        <div class="set-item"><span class="si-icon">ℹ️</span><span class="si-text">关于</span><span class="si-val">v1.0.0 ›</span></div>
+        <div class="set-item" style="justify-content:center;color:#ef4444;cursor:pointer;"><span class="si-text" style="color:#ef4444;text-align:center;">退出登录</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(el, idx) {
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('on'));
+  document.getElementById('tab' + idx).classList.add('on');
+}
+</script>
+
+</body>
+</html>
