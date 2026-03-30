@@ -10,17 +10,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Micr
 button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
 
+/* ===== TOPBAR ===== */
 .topbar{height:44px;background:#0a0a10;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;padding:0 16px;gap:12px;}
 .topbar .back{color:rgba(255,255,255,.5);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px;transition:color .2s;}
 .topbar .back:hover{color:#fff;}
 .topbar .title{font-size:13px;font-weight:600;color:#fff;flex:1;}
 .topbar .refresh{padding:5px 12px;border-radius:7px;font-size:11px;color:rgba(255,255,255,.4);background:rgba(255,255,255,.05);cursor:pointer;transition:all .2s;}
 .topbar .refresh:hover{background:rgba(255,255,255,.1);color:#fff;}
+/* AI 管家状态指示 */
+.ai-status-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:500;color:#a78bfa;background:rgba(108,92,231,.1);border:1px solid rgba(108,92,231,.2);cursor:pointer;transition:all .2s;}
+.ai-status-pill:hover{background:rgba(108,92,231,.2);}
+.ai-status-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;flex-shrink:0;animation:aiPulse 2s infinite;}
+@keyframes aiPulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.4);}60%{box-shadow:0 0 0 5px rgba(74,222,128,0);}}
 
 .container{max-width:1100px;margin:0 auto;padding:24px 20px;}
 
+/* ===== 顶部双列：Profile + AI 简报 并列 ===== */
+.top-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;animation:slideDown .4s ease;}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.top-row.hidden{display:none;}
+
 /* Creator Profile */
-.creator-profile{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;}
+.creator-profile{display:flex;align-items:center;gap:16px;padding:20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;height:100%;}
 .creator-profile .avatar{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#6c5ce7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:24px;}
 .creator-profile .info h2{font-size:18px;font-weight:700;}
 .creator-profile .info .meta{font-size:11px;color:rgba(255,255,255,.35);margin-top:2px;}
@@ -30,8 +41,37 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .creator-profile .level .xp-bar{width:80px;height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:4px;overflow:hidden;}
 .creator-profile .level .xp-fill{height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:2px;width:72%;}
 
-/* Summary Cards */
-.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+/* AI 早安简报（右侧，降低视觉权重）*/
+.briefing-banner{background:rgba(108,92,231,.08);border:1px solid rgba(108,92,231,.18);border-radius:16px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start;}
+.briefing-banner.hidden{display:none;}
+.bb-avatar{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6c5ce7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.bb-body{flex:1;min-width:0;}
+.bb-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.bb-head .bb-name{font-size:11px;font-weight:700;color:#a78bfa;}
+.bb-head .bb-time{font-size:9px;color:rgba(255,255,255,.22);}
+.bb-text{font-size:11px;color:rgba(255,255,255,.55);line-height:1.65;}
+.bb-text strong{color:rgba(255,255,255,.8);}
+.bb-text .hl-green{color:#4ade80;font-weight:600;}
+.bb-text .hl-gold{color:#fbbf24;font-weight:600;}
+.bb-text .hl-purple{color:#a78bfa;font-weight:600;}
+.bb-actions{display:flex;gap:6px;margin-top:8px;}
+.bb-btn{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;}
+.bb-btn-primary{background:rgba(108,92,231,.2);color:#a78bfa;border:1px solid rgba(108,92,231,.25);}
+.bb-btn-primary:hover{background:rgba(108,92,231,.35);}
+.bb-btn-dismiss{background:transparent;color:rgba(255,255,255,.2);border:none;font-size:10px;}
+.bb-dismiss{align-self:flex-start;font-size:14px;color:rgba(255,255,255,.18);cursor:pointer;padding:1px 3px;transition:color .2s;flex-shrink:0;}
+.bb-dismiss:hover{color:rgba(255,255,255,.5);}
+
+/* ===== Achievements ===== */
+.achievements{display:flex;gap:8px;margin-bottom:24px;overflow-x:auto;padding-bottom:4px;}
+.achievement{padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;text-align:center;min-width:90px;flex-shrink:0;cursor:pointer;transition:all .2s;}
+.achievement:hover{border-color:rgba(108,92,231,.3);}
+.achievement .ach-icon{font-size:24px;margin-bottom:4px;}
+.achievement .ach-name{font-size:9px;color:rgba(255,255,255,.4);font-weight:500;}
+.achievement .ach-val{font-size:10px;color:#a78bfa;font-weight:600;margin-top:2px;}
+
+/* ===== Summary Cards ===== */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
 .sum-card{padding:18px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;position:relative;overflow:hidden;transition:all .2s;}
 .sum-card:hover{border-color:rgba(108,92,231,.3);background:rgba(108,92,231,.05);}
 .sum-card .sc-icon{position:absolute;top:12px;right:14px;font-size:20px;opacity:.3;}
@@ -45,26 +85,31 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .sc-trend.up{color:#4ade80;}
 .sc-trend.down{color:#ef4444;}
 
-/* Time filter */
+/* AI 解读条（Summary 下方）*/
+.ai-insight-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(108,92,231,.07);border:1px solid rgba(108,92,231,.15);border-radius:10px;margin-bottom:24px;font-size:11px;color:rgba(255,255,255,.65);line-height:1.5;}
+.ai-insight-bar .aib-icon{font-size:15px;flex-shrink:0;}
+.ai-insight-bar .aib-text strong{color:#a78bfa;}
+.ai-insight-bar .aib-action{margin-left:auto;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(108,92,231,.2);color:#a78bfa;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+.ai-insight-bar .aib-action:hover{background:rgba(108,92,231,.35);}
+
+/* ===== Time filter ===== */
 .time-filter{display:flex;gap:4px;margin-bottom:20px;}
 .tf-btn{padding:6px 14px;border-radius:8px;font-size:11px;font-weight:500;background:rgba(255,255,255,.04);color:rgba(255,255,255,.35);cursor:pointer;transition:all .2s;}
 .tf-btn.on{background:rgba(108,92,231,.15);color:#a78bfa;}
 .tf-btn:hover:not(.on){background:rgba(255,255,255,.08);}
 
-/* Chart area */
-.charts{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+/* ===== Charts ===== */
+.charts{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:14px;}
 .chart-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;}
 .chart-card h3{font-size:13px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:6px;}
 .chart-card h3 .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite;}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .chart-card h3 .live-text{font-size:9px;color:#4ade80;font-weight:500;}
-/* Mini bar chart */
 .bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;}
 .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
 .bar{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#6c5ce7,#4c3fb0);transition:height .5s ease;min-height:2px;}
 .bar-label{font-size:8px;color:rgba(255,255,255,.25);}
 .bar-val{font-size:8px;color:rgba(255,255,255,.45);font-weight:600;}
-/* Donut */
 .donut-wrap{display:flex;align-items:center;justify-content:center;gap:20px;padding:10px 0;}
 .donut{width:100px;height:100px;border-radius:50%;background:conic-gradient(#6c5ce7 0% 42%,#a855f7 42% 68%,#ec4899 68% 85%,rgba(255,255,255,.1) 85% 100%);display:flex;align-items:center;justify-content:center;position:relative;}
 .donut::after{content:'';position:absolute;width:60px;height:60px;border-radius:50%;background:#0d0d14;}
@@ -75,11 +120,44 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:rgba(255,255,255,.5);}
 .legend-item .dot{width:8px;height:8px;border-radius:2px;}
 
-/* Works list */
+/* AI 趋势洞察（图表下方）*/
+.ai-chart-insight{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+.aci-box{padding:10px 14px;background:rgba(108,92,231,.06);border:1px solid rgba(108,92,231,.12);border-radius:10px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.6;}
+.aci-box .aci-label{font-size:9px;color:#6c5ce7;font-weight:700;letter-spacing:.5px;margin-bottom:4px;display:flex;align-items:center;gap:4px;}
+.aci-box strong{color:#fff;}
+.aci-box .aci-action{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:5px;font-size:9px;font-weight:600;background:rgba(108,92,231,.2);color:#a78bfa;cursor:pointer;transition:all .15s;}
+.aci-box .aci-action:hover{background:rgba(108,92,231,.35);}
+
+/* ===== Revenue ===== */
+.revenue-card{background:linear-gradient(135deg,rgba(108,92,231,.15),rgba(168,85,247,.1));border:1px solid rgba(108,92,231,.2);border-radius:16px;padding:20px;margin-bottom:14px;}
+.revenue-card h3{font-size:14px;font-weight:600;margin-bottom:16px;}
+.rev-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.rev-item{text-align:center;padding:12px;background:rgba(0,0,0,.2);border-radius:12px;}
+.rev-item .rv-val{font-size:22px;font-weight:700;color:#fbbf24;}
+.rev-item .rv-label{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px;}
+.rev-item .rv-sub{font-size:9px;color:rgba(255,255,255,.2);margin-top:4px;}
+.rev-actions{display:flex;gap:8px;margin-top:14px;}
+.rev-btn{flex:1;padding:10px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;}
+.rev-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.rev-secondary{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);}
+
+/* AI 收益建议（收益卡片下方）*/
+.ai-revenue-tip{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.15);border-radius:10px;margin-bottom:24px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.55;}
+.ai-revenue-tip .art-icon{font-size:16px;flex-shrink:0;}
+.ai-revenue-tip strong{color:#fbbf24;}
+.ai-revenue-tip .art-action{margin-left:auto;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(251,191,36,.15);color:#fbbf24;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+.ai-revenue-tip .art-action:hover{background:rgba(251,191,36,.28);}
+
+/* ===== Works list ===== */
 .works-section h3{font-size:14px;font-weight:600;margin-bottom:14px;}
-.works-list{display:flex;flex-direction:column;gap:8px;}
-.work-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;transition:all .2s;cursor:pointer;}
-.work-item:hover{border-color:rgba(108,92,231,.25);background:rgba(108,92,231,.05);}
+.works-list{display:flex;flex-direction:column;gap:10px;}
+
+/* 作品卡片容器（包含 work-item + ai-work-row）*/
+.work-card{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.06);transition:border-color .2s;}
+.work-card:hover{border-color:rgba(108,92,231,.25);}
+
+.work-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(255,255,255,.03);cursor:pointer;transition:background .2s;}
+.work-item:hover{background:rgba(108,92,231,.05);}
 .work-item .wi-thumb{width:52px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
 .work-item .wi-info{flex:1;min-width:0;}
 .work-item .wi-info h4{font-size:12px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:6px;}
@@ -95,36 +173,69 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .work-item .wi-trend{font-size:9px;padding:3px 8px;border-radius:6px;font-weight:600;}
 .trend-up{background:rgba(74,222,128,.1);color:#4ade80;}
 .trend-flat{background:rgba(255,255,255,.05);color:rgba(255,255,255,.3);}
+/* 展开箭头 */
+.work-item .wi-expand{font-size:12px;color:rgba(255,255,255,.2);transition:transform .25s;margin-left:6px;flex-shrink:0;}
+.work-card.open .wi-expand{transform:rotate(180deg);}
 
-/* Revenue card */
-.revenue-card{background:linear-gradient(135deg,rgba(108,92,231,.15),rgba(168,85,247,.1));border:1px solid rgba(108,92,231,.2);border-radius:16px;padding:20px;margin-bottom:24px;}
-.revenue-card h3{font-size:14px;font-weight:600;margin-bottom:16px;}
-.rev-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
-.rev-item{text-align:center;padding:12px;background:rgba(0,0,0,.2);border-radius:12px;}
-.rev-item .rv-val{font-size:22px;font-weight:700;color:#fbbf24;}
-.rev-item .rv-label{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px;}
-.rev-item .rv-sub{font-size:9px;color:rgba(255,255,255,.2);margin-top:4px;}
-.rev-actions{display:flex;gap:8px;margin-top:14px;}
-.rev-btn{flex:1;padding:10px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;}
-.rev-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
-.rev-secondary{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);}
+/* AI 行动行（作品卡片展开区域）*/
+.ai-work-row{display:none;padding:0 16px 14px;background:rgba(108,92,231,.04);border-top:1px solid rgba(108,92,231,.1);}
+.work-card.open .ai-work-row{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.awr-label{font-size:9px;color:#6c5ce7;font-weight:700;letter-spacing:.5px;margin:10px 0 8px;display:flex;align-items:center;gap:4px;}
 
-/* Real-time notification */
-.rt-notification{position:fixed;bottom:20px;right:20px;background:rgba(17,17,25,.95);border:1px solid rgba(74,222,128,.3);backdrop-filter:blur(12px);border-radius:14px;padding:14px 18px;display:none;align-items:center;gap:12px;z-index:100;animation:slideInRight .4s ease;max-width:320px;}
-@keyframes slideInRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+/* 评论待回复 */
+.comment-reply-item{background:rgba(255,255,255,.03);border-radius:9px;padding:10px 12px;margin-bottom:6px;}
+.cri-player{font-size:10px;font-weight:600;color:rgba(255,255,255,.7);margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+.cri-player .cri-av{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;}
+.cri-text{font-size:11px;color:rgba(255,255,255,.5);margin-bottom:6px;line-height:1.5;}
+.cri-draft{background:rgba(108,92,231,.08);border-left:2px solid rgba(108,92,231,.4);padding:6px 8px;border-radius:0 6px 6px 0;margin-bottom:6px;}
+.cri-draft .cd-label{font-size:8px;color:#a78bfa;font-weight:600;margin-bottom:2px;}
+.cri-draft .cd-text{font-size:10px;color:rgba(255,255,255,.6);line-height:1.5;}
+.cri-btns{display:flex;gap:5px;}
+.cri-btn{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;}
+.cri-approve{background:rgba(74,222,128,.15);color:#4ade80;border:1px solid rgba(74,222,128,.2);}
+.cri-approve:hover{background:rgba(74,222,128,.28);}
+.cri-edit{background:rgba(255,255,255,.05);color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.06);}
+.cri-edit:hover{background:rgba(255,255,255,.1);color:#fff;}
+.cri-skip{background:transparent;color:rgba(255,255,255,.18);border:none;font-size:9px;}
+
+/* AI 优化建议行 */
+.ai-suggest-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:rgba(255,255,255,.02);border-radius:8px;margin-bottom:5px;font-size:11px;color:rgba(255,255,255,.55);line-height:1.5;}
+.ai-suggest-item .asi-icon{font-size:14px;flex-shrink:0;}
+.ai-suggest-item strong{color:rgba(255,255,255,.85);}
+.ai-suggest-item .asi-act{margin-left:auto;padding:3px 8px;border-radius:5px;font-size:9px;font-weight:600;background:rgba(108,92,231,.15);color:#a78bfa;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+.ai-suggest-item .asi-act:hover{background:rgba(108,92,231,.3);}
+
+/* ===== AI 通知（管家身份）===== */
+.rt-notification{position:fixed;bottom:20px;right:20px;background:rgba(17,17,25,.96);border:1px solid rgba(108,92,231,.3);backdrop-filter:blur(12px);border-radius:14px;padding:12px 16px;display:none;align-items:center;gap:10px;z-index:100;animation:slideInRight .4s ease;max-width:320px;}
+@keyframes slideInRight{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
 .rt-notification.show{display:flex;}
-.rt-notification .rtn-icon{width:36px;height:36px;border-radius:10px;background:rgba(74,222,128,.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
-.rt-notification .rtn-text h4{font-size:12px;font-weight:600;color:#4ade80;}
-.rt-notification .rtn-text p{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;}
-.rt-notification .rtn-close{font-size:14px;color:rgba(255,255,255,.2);cursor:pointer;margin-left:8px;}
+.rtn-ai-av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6c5ce7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.rtn-body{flex:1;}
+.rtn-body .rtn-from{font-size:9px;color:#a78bfa;font-weight:600;margin-bottom:1px;}
+.rtn-body h4{font-size:11px;font-weight:600;color:#fff;line-height:1.3;}
+.rtn-body p{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;line-height:1.4;}
+.rtn-close{font-size:14px;color:rgba(255,255,255,.2);cursor:pointer;flex-shrink:0;}
+.rtn-close:hover{color:rgba(255,255,255,.6);}
 
-/* Achievements */
-.achievements{display:flex;gap:8px;margin-bottom:24px;overflow-x:auto;padding-bottom:4px;}
-.achievement{padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;text-align:center;min-width:90px;flex-shrink:0;cursor:pointer;transition:all .2s;}
-.achievement:hover{border-color:rgba(108,92,231,.3);}
-.achievement .ach-icon{font-size:24px;margin-bottom:4px;}
-.achievement .ach-name{font-size:9px;color:rgba(255,255,255,.4);font-weight:500;}
-.achievement .ach-val{font-size:10px;color:#a78bfa;font-weight:600;margin-top:2px;}
+/* ===== 评论发送 Toast ===== */
+.send-toast{display:none;position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:200;padding:8px 18px;border-radius:8px;background:rgba(17,17,25,.95);border:1px solid rgba(74,222,128,.3);font-size:12px;color:#4ade80;font-weight:500;animation:toastIn .3s ease;white-space:nowrap;}
+.send-toast.show{display:block;}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-8px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+/* ===== 优化弹窗（跳转创作平台）===== */
+.optimize-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:300;align-items:center;justify-content:center;}
+.optimize-modal.show{display:flex;}
+.om-card{background:#1a1a24;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:26px 22px;max-width:380px;width:90%;animation:scaleIn .25s ease;}
+@keyframes scaleIn{from{opacity:0;transform:scale(.93);}to{opacity:1;transform:scale(1);}}
+.om-card h3{font-size:15px;font-weight:700;margin-bottom:4px;}
+.om-card .om-sub{font-size:11px;color:rgba(255,255,255,.35);margin-bottom:16px;}
+.om-card .om-item{display:flex;gap:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:10px;margin-bottom:8px;font-size:11px;color:rgba(255,255,255,.65);}
+.om-card .om-item .omi-icon{font-size:16px;flex-shrink:0;}
+.om-card .om-btns{display:flex;gap:8px;margin-top:16px;}
+.om-btn-go{flex:1;padding:10px;border-radius:10px;background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;font-size:12px;font-weight:700;text-align:center;cursor:pointer;transition:all .2s;}
+.om-btn-go:hover{box-shadow:0 4px 14px rgba(108,92,231,.4);}
+.om-btn-cancel{padding:10px 16px;border-radius:10px;background:rgba(255,255,255,.05);color:rgba(255,255,255,.4);font-size:12px;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -133,32 +244,49 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
   <a href="index.html" class="back">← 返回</a>
   <span class="title">📊 创作者数据看板</span>
   <span class="refresh" onclick="simulateRefresh()">🔄 刷新数据</span>
+  <div class="ai-status-pill" title="AI 管家正在工作中">
+    <span class="ai-status-dot"></span>
+    AI 管家在线
+  </div>
 </div>
 
 <div class="container">
-  <!-- Creator Profile -->
-  <div class="creator-profile">
-    <div class="avatar">👤</div>
-    <div class="info">
-      <h2>RuoSong</h2>
-      <div class="meta">ID: 20260328 · 加入 32 天 · 5 个作品</div>
-    </div>
-    <div class="level">
-      <div class="lv">Lv.15</div>
-      <div class="lv-label">创造者</div>
-      <div class="xp-bar"><div class="xp-fill"></div></div>
-    </div>
-  </div>
 
-  <!-- Achievements -->
-  <div class="achievements">
-    <div class="achievement"><div class="ach-icon">🏆</div><div class="ach-name">首次发布</div><div class="ach-val">已达成</div></div>
-    <div class="achievement"><div class="ach-icon">🔥</div><div class="ach-name">百人游玩</div><div class="ach-val">已达成</div></div>
-    <div class="achievement"><div class="ach-icon">⭐</div><div class="ach-name">千人游玩</div><div class="ach-val">已达成</div></div>
-    <div class="achievement"><div class="ach-icon">💎</div><div class="ach-name">万人游玩</div><div class="ach-val">12,580 / 10,000</div></div>
-    <div class="achievement"><div class="ach-icon">🤝</div><div class="ach-name">10次Fork</div><div class="ach-val">23 / 10</div></div>
-    <div class="achievement"><div class="ach-icon">💰</div><div class="ach-name">首笔收益</div><div class="ach-val">已达成</div></div>
-    <div class="achievement" style="opacity:.4;"><div class="ach-icon">👑</div><div class="ach-name">精选推荐</div><div class="ach-val">未达成</div></div>
+  <!-- ===== 顶部并列：Creator Profile（左）+ AI 早安简报（右）===== -->
+  <div class="top-row" id="topRow">
+    <!-- 左：创作者信息 -->
+    <div class="creator-profile">
+      <div class="avatar">👤</div>
+      <div class="info">
+        <h2>RuoSong</h2>
+        <div class="meta">ID: 20260328 · 加入 32 天 · 5 个作品</div>
+      </div>
+      <div class="level">
+        <div class="lv">Lv.15</div>
+        <div class="lv-label">创造者</div>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+    <!-- 右：AI 早安简报 -->
+    <div class="briefing-banner" id="briefingBanner">
+      <div class="bb-avatar">🤖</div>
+      <div class="bb-body">
+        <div class="bb-head">
+          <span class="bb-name">AI 管家</span>
+          <span class="bb-time">今天 09:02 · 早安简报</span>
+        </div>
+        <div class="bb-text">
+          早上好！昨天「城市废墟FPS对战」<span class="hl-green">新增 2,540 次游玩</span>，涨了 <span class="hl-green">↑23.5%</span> 🔥<br>
+          有 <span class="hl-purple">12 条新评论</span>待回复，草稿已准备好，确认后一键发出。<br>
+          「方块建造世界」流量连续 3 天持平，我有一个提振建议。
+        </div>
+        <div class="bb-actions">
+          <div class="bb-btn bb-btn-primary" onclick="scrollToWorks()">查看评论草稿 →</div>
+          <div class="bb-btn bb-btn-dismiss" onclick="dismissBriefing()">知道了</div>
+        </div>
+      </div>
+      <span class="bb-dismiss" onclick="dismissBriefing()">✕</span>
+    </div>
   </div>
 
   <!-- Summary Cards -->
@@ -189,6 +317,26 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
     </div>
   </div>
 
+  <!-- AI 解读条 -->
+  <div class="ai-insight-bar">
+    <span class="aib-icon">🤖</span>
+    <span class="aib-text">
+      <strong>今日亮点：</strong>周六游玩量达 2.5k，比工作日均值高 <strong>62%</strong>——主要来自「城市废墟FPS」被一个有 8k 粉丝的玩家分享到朋友圈。建议<strong>每周五晚上发一次预热</strong>，复现这个效果。
+    </span>
+    <div class="aib-action" onclick="showOptimizeModal('分享预热策略')">帮我生成预热内容 →</div>
+  </div>
+
+  <!-- Achievements -->
+  <div class="achievements">
+    <div class="achievement"><div class="ach-icon">🏆</div><div class="ach-name">首次发布</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">🔥</div><div class="ach-name">百人游玩</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">⭐</div><div class="ach-name">千人游玩</div><div class="ach-val">已达成</div></div>
+    <div class="achievement"><div class="ach-icon">💎</div><div class="ach-name">万人游玩</div><div class="ach-val">12,580 / 10,000</div></div>
+    <div class="achievement"><div class="ach-icon">🤝</div><div class="ach-name">10次Fork</div><div class="ach-val">23 / 10</div></div>
+    <div class="achievement"><div class="ach-icon">💰</div><div class="ach-name">首笔收益</div><div class="ach-val">已达成</div></div>
+    <div class="achievement" style="opacity:.4;"><div class="ach-icon">👑</div><div class="ach-name">精选推荐</div><div class="ach-val">未达成</div></div>
+  </div>
+
   <!-- Time filter -->
   <div class="time-filter">
     <div class="tf-btn" onclick="switchTime(this)">今日</div>
@@ -207,7 +355,7 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
         <div class="bar-col"><div class="bar-val">1.5k</div><div class="bar" style="height:60%;"></div><div class="bar-label">周三</div></div>
         <div class="bar-col"><div class="bar-val">2.1k</div><div class="bar" style="height:84%;"></div><div class="bar-label">周四</div></div>
         <div class="bar-col"><div class="bar-val">1.9k</div><div class="bar" style="height:76%;"></div><div class="bar-label">周五</div></div>
-        <div class="bar-col"><div class="bar-val">2.5k</div><div class="bar" style="height:100%;background:linear-gradient(180deg,#4ade80,#22c55e);"></div><div class="bar-label">周六</div></div>
+        <div class="bar-col"><div class="bar-val">2.5k</div><div class="bar" style="height:100%;background:linear-gradient(180deg,#4ade80,#22c55e);"></div><div class="bar-label">周六 🔥</div></div>
         <div class="bar-col"><div class="bar-val">1.6k</div><div class="bar" style="height:64%;"></div><div class="bar-label">今天</div></div>
       </div>
     </div>
@@ -222,6 +370,20 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
           <div class="legend-item"><div class="dot" style="background:rgba(255,255,255,.1);"></div> 其他 15%</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- AI 趋势洞察（图表下方解读层）-->
+  <div class="ai-chart-insight">
+    <div class="aci-box">
+      <div class="aci-label">🤖 AI 趋势解读</div>
+      你的<strong>周末流量是工作日的 1.6 倍</strong>，但今天（周一）已经回落。这个模式在你的 5 个作品里一致出现。建议在<strong>周五 20:00</strong>安排一次内容更新或活动，可以维持周末高峰并延长衰减周期。
+      <span class="aci-action" onclick="showOptimizeModal('周末流量维持策略')">帮我制定计划</span>
+    </div>
+    <div class="aci-box">
+      <div class="aci-label">🤖 品类建议</div>
+      你 42% 的作品是 FPS，但<strong>社交推理类点赞率更高（17% 作品贡献 26% 点赞）</strong>。下一个项目考虑做社交类游戏，可能获得更高传播率。
+      <span class="aci-action" onclick="showOptimizeModal('社交游戏创作')">去创作</span>
     </div>
   </div>
 
@@ -251,121 +413,327 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
     </div>
   </div>
 
+  <!-- AI 收益建议 -->
+  <div class="ai-revenue-tip">
+    <span class="art-icon">🤖</span>
+    <span>
+      <strong>收益提升机会：</strong>「城市废墟FPS对战」目前只有广告收益，没有开启道具购买。同类热门 FPS 游戏平均有 <strong>3 个付费皮肤</strong>，预计可将单作品月收益提升 <strong>40-60%</strong>。
+    </span>
+    <div class="art-action" onclick="showOptimizeModal('添加付费皮肤道具')">帮我加道具 →</div>
+  </div>
+
   <!-- Works List -->
-  <div class="works-section">
-    <h3>🎯 作品表现</h3>
+  <div class="works-section" id="worksSection">
+    <h3>🎯 作品表现 <span style="font-size:11px;font-weight:400;color:rgba(255,255,255,.3);margin-left:6px;">点击展开 AI 行动建议</span></h3>
     <div class="works-list">
-      <div class="work-item">
-        <div class="wi-thumb" style="background:linear-gradient(135deg,#667eea,#764ba2);">🔫</div>
-        <div class="wi-info">
-          <h4>城市废墟FPS对战 <span class="status status-live">已上线</span></h4>
-          <p>发布于 3 天前 · FPS · 多人</p>
+
+      <!-- 作品1：城市废墟FPS -->
+      <div class="work-card open" id="wc1">
+        <div class="work-item" onclick="toggleWork('wc1')">
+          <div class="wi-thumb" style="background:linear-gradient(135deg,#667eea,#764ba2);">🔫</div>
+          <div class="wi-info">
+            <h4>城市废墟FPS对战 <span class="status status-live">已上线</span></h4>
+            <p>发布于 3 天前 · FPS · 多人</p>
+          </div>
+          <div class="wi-stats">
+            <div class="wi-stat"><div class="ws-val">8,920</div><div class="ws-label">游玩</div></div>
+            <div class="wi-stat"><div class="ws-val">1,204</div><div class="ws-label">点赞</div></div>
+            <div class="wi-stat"><div class="ws-val">18</div><div class="ws-label">Fork</div></div>
+          </div>
+          <div class="wi-trend trend-up">↑ 热门</div>
+          <span class="wi-expand">▾</span>
         </div>
-        <div class="wi-stats">
-          <div class="wi-stat"><div class="ws-val">8,920</div><div class="ws-label">游玩</div></div>
-          <div class="wi-stat"><div class="ws-val">1,204</div><div class="ws-label">点赞</div></div>
-          <div class="wi-stat"><div class="ws-val">18</div><div class="ws-label">Fork</div></div>
+        <div class="ai-work-row">
+          <div class="awr-label">🤖 AI 管家 · 评论待回复（3 条）</div>
+          <!-- 评论1 -->
+          <div class="comment-reply-item">
+            <div class="cri-player">
+              <div class="cri-av" style="background:#667eea;">😎</div>
+              admin123423 · 2 小时前
+            </div>
+            <div class="cri-text">这个游戏太好玩了！地图设计很棒，但第二关的敌人刷新点有点奇怪，总是在身后出现</div>
+            <div class="cri-draft">
+              <div class="cd-label">🤖 AI 起草回复</div>
+              <div class="cd-text">感谢你的反馈！第二关的刷新点确实是个设计问题，我已经记录下来，下个版本会优化。欢迎继续试玩！😊</div>
+            </div>
+            <div class="cri-btns">
+              <div class="cri-btn cri-approve" onclick="approveReply(this)">✓ 确认发出</div>
+              <div class="cri-btn cri-edit" onclick="showToast('✏️ 打开编辑模式')">修改</div>
+              <div class="cri-btn cri-skip" onclick="skipReply(this)">跳过</div>
+            </div>
+          </div>
+          <!-- 评论2 -->
+          <div class="comment-reply-item">
+            <div class="cri-player">
+              <div class="cri-av" style="background:#f093fb;">🌸</div>
+              Fishfishwoo · 5 小时前
+            </div>
+            <div class="cri-text">能不能加个双人合作模式？我想和朋友一起玩</div>
+            <div class="cri-draft">
+              <div class="cd-label">🤖 AI 起草回复</div>
+              <div class="cd-text">好主意！双人合作已经在我的计划里了，预计下周更新，到时候记得来玩！💪</div>
+            </div>
+            <div class="cri-btns">
+              <div class="cri-btn cri-approve" onclick="approveReply(this)">✓ 确认发出</div>
+              <div class="cri-btn cri-edit" onclick="showToast('✏️ 打开编辑模式')">修改</div>
+              <div class="cri-btn cri-skip" onclick="skipReply(this)">跳过</div>
+            </div>
+          </div>
+          <!-- AI 优化建议 -->
+          <div class="awr-label" style="margin-top:12px;">🤖 AI 管家 · 优化建议</div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">📈</span>
+            <span>该作品 <strong>Fork 率（0.2%）低于同类均值（0.5%）</strong>，建议在游戏内加一个「Fork 提醒」提示，预计可提升 Fork 数 2-3 倍。</span>
+            <div class="asi-act" onclick="showOptimizeModal('优化Fork引导')">去改</div>
+          </div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">🎨</span>
+            <span>封面图还未上传，<strong>有封面的游戏点击率比无封面高 3.2 倍</strong>。我可以帮你生成一张 AI 封面图。</span>
+            <div class="asi-act" onclick="showOptimizeModal('生成封面图')">生成封面</div>
+          </div>
         </div>
-        <div class="wi-trend trend-up">↑ 热门</div>
       </div>
-      <div class="work-item">
-        <div class="wi-thumb" style="background:linear-gradient(135deg,#f093fb,#f5576c);">🐺</div>
-        <div class="wi-info">
-          <h4>2D狼人杀 <span class="status status-live">已上线</span></h4>
-          <p>发布于 1 周前 · 社交推理</p>
+
+      <!-- 作品2：2D狼人杀 -->
+      <div class="work-card" id="wc2">
+        <div class="work-item" onclick="toggleWork('wc2')">
+          <div class="wi-thumb" style="background:linear-gradient(135deg,#f093fb,#f5576c);">🐺</div>
+          <div class="wi-info">
+            <h4>2D狼人杀 <span class="status status-live">已上线</span></h4>
+            <p>发布于 1 周前 · 社交推理</p>
+          </div>
+          <div class="wi-stats">
+            <div class="wi-stat"><div class="ws-val">2,850</div><div class="ws-label">游玩</div></div>
+            <div class="wi-stat"><div class="ws-val">486</div><div class="ws-label">点赞</div></div>
+            <div class="wi-stat"><div class="ws-val">5</div><div class="ws-label">Fork</div></div>
+          </div>
+          <div class="wi-trend trend-up">↑ 上升</div>
+          <span class="wi-expand">▾</span>
         </div>
-        <div class="wi-stats">
-          <div class="wi-stat"><div class="ws-val">2,850</div><div class="ws-label">游玩</div></div>
-          <div class="wi-stat"><div class="ws-val">486</div><div class="ws-label">点赞</div></div>
-          <div class="wi-stat"><div class="ws-val">5</div><div class="ws-label">Fork</div></div>
+        <div class="ai-work-row">
+          <div class="awr-label">🤖 AI 管家 · 评论待回复（1 条）</div>
+          <div class="comment-reply-item">
+            <div class="cri-player">
+              <div class="cri-av" style="background:#4facfe;">🎮</div>
+              GameMaster · 昨天
+            </div>
+            <div class="cri-text">狼人杀太依赖人数了，4人版能不能也做一个？</div>
+            <div class="cri-draft">
+              <div class="cd-label">🤖 AI 起草回复</div>
+              <div class="cd-text">4人版是个很棒的想法！我正在测试平衡性，如果数据好会优先上线，感谢建议 🐺</div>
+            </div>
+            <div class="cri-btns">
+              <div class="cri-btn cri-approve" onclick="approveReply(this)">✓ 确认发出</div>
+              <div class="cri-btn cri-edit" onclick="showToast('✏️ 打开编辑模式')">修改</div>
+              <div class="cri-btn cri-skip" onclick="skipReply(this)">跳过</div>
+            </div>
+          </div>
+          <div class="awr-label" style="margin-top:12px;">🤖 AI 管家 · 优化建议</div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">💬</span>
+            <span>玩家反馈归类：<strong>68% 正向好评</strong>，<strong>22% 要求增加人数模式</strong>，10% 反映有 Bug。建议优先修复 Bug 再做新模式。</span>
+            <div class="asi-act" onclick="showOptimizeModal('修复狼人杀Bug')">去修复</div>
+          </div>
         </div>
-        <div class="wi-trend trend-up">↑ 上升</div>
       </div>
-      <div class="work-item">
-        <div class="wi-thumb" style="background:linear-gradient(135deg,#4facfe,#00f2fe);">🍄</div>
-        <div class="wi-info">
-          <h4>超级冒险岛 <span class="status status-review">审核中</span></h4>
-          <p>提交于 1 天前 · 横版闯关</p>
+
+      <!-- 作品3：审核中 -->
+      <div class="work-card" id="wc3">
+        <div class="work-item" onclick="toggleWork('wc3')">
+          <div class="wi-thumb" style="background:linear-gradient(135deg,#4facfe,#00f2fe);">🍄</div>
+          <div class="wi-info">
+            <h4>超级冒险岛 <span class="status status-review">审核中</span></h4>
+            <p>提交于 1 天前 · 横版闯关</p>
+          </div>
+          <div class="wi-stats">
+            <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">游玩</div></div>
+            <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">点赞</div></div>
+            <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">Fork</div></div>
+          </div>
+          <div class="wi-trend trend-flat">审核中</div>
+          <span class="wi-expand">▾</span>
         </div>
-        <div class="wi-stats">
-          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">游玩</div></div>
-          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">点赞</div></div>
-          <div class="wi-stat"><div class="ws-val">—</div><div class="ws-label">Fork</div></div>
+        <div class="ai-work-row">
+          <div class="awr-label">🤖 AI 管家 · 审核预判</div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">⏳</span>
+            <span>游戏审核通常在 1-2 个工作日内完成。<strong>上线后的前 3 小时是冷启动黄金期</strong>，我已帮你准备好 3 条朋友圈预热文案，上线时一键发出效果更好。</span>
+            <div class="asi-act" onclick="showToast('📋 预热文案已复制')">查看文案</div>
+          </div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">📣</span>
+            <span>审核通过后，AI 将<strong>自动发送上线通知</strong>给上次玩过你游戏的 856 名玩家（需开启通知权限）。</span>
+            <div class="asi-act" onclick="showToast('✅ 已开启自动通知')">开启</div>
+          </div>
         </div>
-        <div class="wi-trend trend-flat">审核中</div>
       </div>
-      <div class="work-item">
-        <div class="wi-thumb" style="background:linear-gradient(135deg,#43e97b,#38f9d7);">🏰</div>
-        <div class="wi-info">
-          <h4>方块建造世界 <span class="status status-live">已上线</span></h4>
-          <p>发布于 2 周前 · 沙盒</p>
+
+      <!-- 作品4：方块建造世界（流量低，重点建议）-->
+      <div class="work-card" id="wc4">
+        <div class="work-item" onclick="toggleWork('wc4')">
+          <div class="wi-thumb" style="background:linear-gradient(135deg,#43e97b,#38f9d7);">🏰</div>
+          <div class="wi-info">
+            <h4>方块建造世界 <span class="status status-live">已上线</span></h4>
+            <p>发布于 2 周前 · 沙盒</p>
+          </div>
+          <div class="wi-stats">
+            <div class="wi-stat"><div class="ws-val">810</div><div class="ws-label">游玩</div></div>
+            <div class="wi-stat"><div class="ws-val">152</div><div class="ws-label">点赞</div></div>
+            <div class="wi-stat"><div class="ws-val">0</div><div class="ws-label">Fork</div></div>
+          </div>
+          <div class="wi-trend trend-flat">⚠ 需关注</div>
+          <span class="wi-expand">▾</span>
         </div>
-        <div class="wi-stats">
-          <div class="wi-stat"><div class="ws-val">810</div><div class="ws-label">游玩</div></div>
-          <div class="wi-stat"><div class="ws-val">152</div><div class="ws-label">点赞</div></div>
-          <div class="wi-stat"><div class="ws-val">0</div><div class="ws-label">Fork</div></div>
+        <div class="ai-work-row">
+          <div class="awr-label">🤖 AI 管家 · 流量预警</div>
+          <div class="ai-suggest-item" style="border-left:2px solid rgba(251,191,36,.4);background:rgba(251,191,36,.04);">
+            <span class="asi-icon">⚠️</span>
+            <span>该游戏流量<strong>连续 3 天持平（810→812→810）</strong>，已进入衰退期。同类「沙盒」游戏通常在第 10 天出现这个拐点。建议<strong>本周内发布新内容</strong>（新地图或新道具），重新激活推荐算法。</span>
+            <div class="asi-act" onclick="showOptimizeModal('为方块建造世界添加新地图')">去更新</div>
+          </div>
+          <div class="ai-suggest-item">
+            <span class="asi-icon">🔓</span>
+            <span>该游戏 Fork 数为 0，建议<strong>开启「开放 Remix」</strong>，让其他创作者二创。同类游戏开放 Remix 后平均流量增加 35%。</span>
+            <div class="asi-act" onclick="showToast('✅ 已开启开放 Remix')">一键开启</div>
+          </div>
         </div>
-        <div class="wi-trend trend-flat">稳定</div>
       </div>
-      <div class="work-item" style="opacity:.5;">
-        <div class="wi-thumb" style="background:rgba(255,255,255,.05);">📝</div>
-        <div class="wi-info">
-          <h4>未命名项目 <span class="status status-draft">草稿</span></h4>
-          <p>最近编辑 5 分钟前</p>
+
+      <!-- 草稿 -->
+      <div class="work-card" id="wc5" style="opacity:.5;">
+        <div class="work-item">
+          <div class="wi-thumb" style="background:rgba(255,255,255,.05);">📝</div>
+          <div class="wi-info">
+            <h4>未命名项目 <span class="status status-draft">草稿</span></h4>
+            <p>最近编辑 5 分钟前</p>
+          </div>
+          <div class="wi-stats"></div>
+          <div class="wi-trend trend-flat">草稿</div>
         </div>
-        <div class="wi-stats"></div>
-        <div class="wi-trend trend-flat">草稿</div>
       </div>
+
     </div>
   </div>
 </div>
 
-<!-- Real-time notification -->
+<!-- AI 管家实时通知（右下角，升级为管家身份）-->
 <div class="rt-notification" id="rtNotif">
-  <div class="rtn-icon">🎉</div>
-  <div class="rtn-text">
+  <div class="rtn-ai-av">🤖</div>
+  <div class="rtn-body">
+    <div class="rtn-from">AI 管家</div>
     <h4 id="rtnTitle">+12 新增游玩</h4>
     <p id="rtnDesc">「城市废墟FPS对战」刚刚被 3 位新玩家体验</p>
   </div>
   <span class="rtn-close" onclick="closeNotif()">✕</span>
 </div>
 
+<!-- 发出成功 Toast -->
+<div class="send-toast" id="sendToast"></div>
+
+<!-- 优化弹窗（跳转创作平台）-->
+<div class="optimize-modal" id="optimizeModal" onclick="if(event.target===this)closeOptimize()">
+  <div class="om-card">
+    <h3>🤖 AI 帮你优化</h3>
+    <div class="om-sub" id="omSub">正在分析优化方向...</div>
+    <div class="om-item"><span class="omi-icon">✨</span><span id="omDesc">AI 将在创作平台中打开这个游戏，并自动提出对应的修改方案供你确认。</span></div>
+    <div class="om-item"><span class="omi-icon">⚡</span><span>预计只需 2-3 轮对话即可完成。</span></div>
+    <div class="om-btns">
+      <div class="om-btn-go" onclick="goToEditor()">前往创作平台 →</div>
+      <div class="om-btn-cancel" onclick="closeOptimize()">稍后再说</div>
+    </div>
+  </div>
+</div>
+
 <script>
+// ===== 简报 =====
+function dismissBriefing() {
+  document.getElementById('briefingBanner').classList.add('hidden');
+  // 简报关闭后，profile 单独占满一行
+  document.getElementById('topRow').style.gridTemplateColumns = '1fr';
+}
+function scrollToWorks() {
+  dismissBriefing();
+  document.getElementById('worksSection').scrollIntoView({behavior:'smooth'});
+  // 展开第一个有评论的作品
+  const wc = document.getElementById('wc1');
+  if(!wc.classList.contains('open')) wc.classList.add('open');
+}
+
+// ===== 时间筛选 =====
 function switchTime(el) {
   document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('on'));
   el.classList.add('on');
 }
 
-// Simulate real-time data updates
-const notifications = [
-  { icon: '🎉', title: '+12 新增游玩', desc: '「城市废墟FPS对战」刚刚被 3 位新玩家体验' },
-  { icon: '❤️', title: '+5 新增点赞', desc: '「2D狼人杀」获得了 5 个新点赞' },
-  { icon: '💬', title: '新评论', desc: 'admin123423: "这个游戏太好玩了！地图设计很棒"' },
-  { icon: '🔀', title: '被 Fork 了！', desc: 'GameMaster 基于你的「城市废墟FPS对战」创建了新项目' },
-  { icon: '📈', title: '流量上升', desc: '「城市废墟FPS对战」进入今日热门 Top 10' },
-  { icon: '💰', title: '收益到账', desc: '今日广告收益 ¥2.50 已到账' },
-];
+// ===== 作品展开/收起 =====
+function toggleWork(id) {
+  const card = document.getElementById(id);
+  card.classList.toggle('open');
+}
 
+// ===== 评论操作 =====
+function approveReply(btn) {
+  const item = btn.closest('.comment-reply-item');
+  item.style.opacity = '.4';
+  item.style.pointerEvents = 'none';
+  const draft = item.querySelector('.cd-text').textContent;
+  showToast('✅ 回复已发出：' + draft.slice(0, 20) + '...');
+}
+function skipReply(btn) {
+  const item = btn.closest('.comment-reply-item');
+  item.style.opacity = '.3';
+  item.style.pointerEvents = 'none';
+}
+
+// ===== Toast =====
+function showToast(msg) {
+  const t = document.getElementById('sendToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== 优化弹窗 =====
+let optimizeTarget = '';
+function showOptimizeModal(target) {
+  optimizeTarget = target;
+  document.getElementById('omSub').textContent = '优化目标：' + target;
+  document.getElementById('omDesc').textContent = 'AI 将在创作平台中打开相关游戏，并针对「' + target + '」自动提出修改方案供你确认。';
+  document.getElementById('optimizeModal').classList.add('show');
+}
+function closeOptimize() {
+  document.getElementById('optimizeModal').classList.remove('show');
+}
+function goToEditor() {
+  closeOptimize();
+  showToast('🚀 正在跳转到创作平台...');
+  setTimeout(() => { location.href = 'pc-vibe.html'; }, 1000);
+}
+
+// ===== AI 管家实时通知 =====
+const notifications = [
+  { title: '+12 新增游玩', desc: '「城市废墟FPS对战」刚刚被 3 位新玩家体验' },
+  { title: '收到新 Fork！', desc: 'BuilderX 基于「城市废墟FPS对战」开始二创' },
+  { title: '⚠ 流量预警', desc: '「方块建造世界」今日流量连续 3 天持平，建议更新内容' },
+  { title: '+5 新增点赞', desc: '「2D狼人杀」获得了 5 个新点赞，点赞率 17%' },
+  { title: '评论待回复', desc: '有 2 条新评论，我已帮你起草好了回复草稿' },
+  { title: '进入热门 Top 8', desc: '「城市废墟FPS对战」今日排名上升 2 位 🔥' },
+];
 let notifIdx = 0;
 function showNotif() {
   const n = notifications[notifIdx % notifications.length];
   notifIdx++;
-  const el = document.getElementById('rtNotif');
-  el.querySelector('.rtn-icon').textContent = n.icon;
   document.getElementById('rtnTitle').textContent = n.title;
   document.getElementById('rtnDesc').textContent = n.desc;
+  const el = document.getElementById('rtNotif');
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 4000);
+  setTimeout(() => el.classList.remove('show'), 4500);
 }
-function closeNotif() {
-  document.getElementById('rtNotif').classList.remove('show');
-}
-
-// Auto show notifications
+function closeNotif() { document.getElementById('rtNotif').classList.remove('show'); }
 setTimeout(showNotif, 3000);
-setInterval(showNotif, 8000);
+setInterval(showNotif, 9000);
 
-// Simulate play count increment
+// ===== 实时游玩数自增 =====
 let playCount = 12580;
 setInterval(() => {
   playCount += Math.floor(Math.random() * 5) + 1;
@@ -378,6 +746,5 @@ function simulateRefresh() {
   showNotif();
 }
 </script>
-
 </body>
 </html>
