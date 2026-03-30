@@ -275,6 +275,45 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
 .banner .b-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:14px;color:rgba(255,255,255,.3);cursor:pointer;}
 .banner .b-progress{position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,#fbbf24,#f59e0b);animation:bannerTimer 5s linear forwards;}
 @keyframes bannerTimer{from{width:100%;}to{width:0%;}}
+/* === Fork Button (HUD) === */
+.hud .ctrl-btn.fork-btn{background:linear-gradient(135deg,rgba(251,191,36,.6),rgba(245,158,11,.6));border-color:rgba(251,191,36,.4);animation:forkGlow 2s infinite;}
+@keyframes forkGlow{0%,100%{box-shadow:0 0 8px rgba(251,191,36,.3);}50%{box-shadow:0 0 16px rgba(251,191,36,.6);}}
+
+/* === Fork Panel === */
+.fork-overlay{display:none;position:absolute;inset:0;z-index:300;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);align-items:flex-end;justify-content:center;}
+.fork-overlay.show{display:flex;animation:fadeIn .2s ease;}
+.fork-panel{width:100%;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 34px;animation:slideUp .3s ease;color:#333;}
+.fork-panel h3{font-size:16px;font-weight:700;text-align:center;margin-bottom:2px;}
+.fork-panel .fork-sub{font-size:11px;color:#999;text-align:center;margin-bottom:14px;}
+.fork-preview{background:#f5f5f7;border-radius:14px;padding:12px;margin-bottom:14px;display:flex;gap:12px;align-items:center;}
+.fork-preview .fp-thumb{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.fork-preview .fp-info h4{font-size:13px;font-weight:600;color:#333;margin-bottom:2px;}
+.fork-preview .fp-info p{font-size:10px;color:#999;}
+.fork-preview .fp-stats{font-size:9px;color:#aaa;margin-top:3px;}
+.fork-options{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.fork-opt{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:#f8f8fa;border:1.5px solid #eee;cursor:pointer;transition:all .2s;}
+.fork-opt:hover{border-color:#6c5ce7;background:#f0eeff;}
+.fork-opt:active{transform:scale(.98);}
+.fork-opt .fo-icon{width:40px;height:40px;border-radius:10px;background:#ede9fe;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.fork-opt .fo-text h4{font-size:13px;font-weight:600;color:#333;margin-bottom:1px;}
+.fork-opt .fo-text p{font-size:10px;color:#999;}
+.fork-note{font-size:9px;color:#bbb;text-align:center;margin-bottom:12px;line-height:1.5;}
+.fork-cancel{width:100%;padding:12px;border-radius:12px;background:#f5f5f7;font-size:14px;font-weight:500;color:#666;text-align:center;cursor:pointer;}
+
+/* === Play-to-Create Prompt === */
+.play2create-overlay{display:none;position:absolute;inset:0;z-index:280;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;}
+.play2create-overlay.show{display:flex;animation:fadeIn .3s ease;}
+.p2c-card{background:#fff;border-radius:22px;padding:24px 20px;width:280px;text-align:center;color:#333;animation:scaleIn .3s ease;}
+.p2c-badge{display:inline-block;padding:4px 14px;border-radius:20px;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;font-size:11px;font-weight:700;margin-bottom:12px;}
+.p2c-card h3{font-size:16px;font-weight:700;margin-bottom:6px;color:#333;}
+.p2c-card p{font-size:11px;color:#888;line-height:1.5;margin-bottom:16px;}
+.p2c-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.p2c-btn{padding:12px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;}
+.p2c-btn:active{transform:scale(.97);}
+.p2c-primary{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;}
+.p2c-secondary{background:#f0f0f2;color:#666;}
+.p2c-dismiss{font-size:10px;color:#ccc;cursor:pointer;margin-top:4px;}
+
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
@@ -368,6 +407,7 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
     <div class="chat-msgs" id="chatMsgs"></div>
 
     <div class="right-controls">
+      <div class="ctrl-btn fork-btn" onclick="openForkPanel()">⚡<span class="tip">Fork 二创</span></div>
       <div class="ctrl-btn" onclick="toggleChat()">💬<span class="tip">聊天</span></div>
       <div class="ctrl-btn" onclick="toggleView()">👁<span class="tip">视角</span></div>
       <div class="ctrl-btn share-btn" onclick="openShare()">📤<span class="tip">分享</span></div>
@@ -442,15 +482,15 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
         <div class="world-grid">
           <div class="world-card" onclick="joinGame('城市废墟FPS对战')">
             <div class="thumb" style="background:linear-gradient(135deg,#667eea,#764ba2);"><span class="tag">FPS</span>🔫<span class="playing">游玩中</span><span class="players">👥 1.2k</span></div>
-            <div class="winfo"><h4>城市废墟FPS对战</h4><p>多人竞技 · 射击</p></div>
+            <div class="winfo"><h4>城市废墟FPS对战</h4><p>多人竞技 · 射击 <span style="color:#a78bfa;font-weight:600;">· 🔓 可Fork</span></p></div>
           </div>
           <div class="world-card" onclick="joinGame('2D狼人杀')">
             <div class="thumb" style="background:linear-gradient(135deg,#f093fb,#f5576c);"><span class="tag">社交</span>🐺<span class="players">👥 856</span></div>
-            <div class="winfo"><h4>2D狼人杀</h4><p>社交推理 · 多人</p></div>
+            <div class="winfo"><h4>2D狼人杀</h4><p>社交推理 · 多人 <span style="color:#a78bfa;font-weight:600;">· 🔓 可Fork</span></p></div>
           </div>
           <div class="world-card" onclick="joinGame('超级冒险岛')">
             <div class="thumb" style="background:linear-gradient(135deg,#4facfe,#00f2fe);"><span class="tag">闯关</span>🍄<span class="players">👥 2.3k</span></div>
-            <div class="winfo"><h4>超级冒险岛</h4><p>经典横版 · 冒险</p></div>
+            <div class="winfo"><h4>超级冒险岛</h4><p>经典横版 · 冒险 <span style="color:#a78bfa;font-weight:600;">· 🔓 可Fork</span></p></div>
           </div>
           <div class="world-card" onclick="joinGame('方块建造世界')">
             <div class="thumb" style="background:linear-gradient(135deg,#43e97b,#38f9d7);"><span class="tag">创意</span>🏰<span class="players">👥 567</span></div>
@@ -532,6 +572,61 @@ button{cursor:pointer;border:none;outline:none;font-family:inherit;}
     <div class="t-icon" id="toastIcon">✅</div>
     <div class="t-msg" id="toastMsg">—</div>
     <div class="t-sub" id="toastSub"></div>
+  </div>
+
+  <!-- ===== Fork / 二创面板 ===== -->
+  <div class="fork-overlay" id="forkOverlay" onclick="if(event.target===this)closeFork()">
+    <div class="fork-panel">
+      <h3>⚡ Fork 这个游戏</h3>
+      <div class="fork-sub">基于「城市废墟FPS对战」创建你自己的版本</div>
+      <div class="fork-preview">
+        <div class="fp-thumb">🔫</div>
+        <div class="fp-info">
+          <h4>城市废墟FPS对战</h4>
+          <p>by CoolCreator · FPS · 多人对战</p>
+          <div class="fp-stats">👥 1.2k 游玩 · ❤️ 856 赞 · 🔀 18 Fork</div>
+        </div>
+      </div>
+      <div class="fork-options">
+        <div class="fork-opt" onclick="doFork('full')">
+          <div class="fo-icon">📋</div>
+          <div class="fo-text">
+            <h4>完整 Fork</h4>
+            <p>复制全部代码和资源，在此基础上自由修改</p>
+          </div>
+        </div>
+        <div class="fork-opt" onclick="doFork('remix')">
+          <div class="fo-icon">🎨</div>
+          <div class="fo-text">
+            <h4>Remix 混搭</h4>
+            <p>保留核心玩法，替换场景/角色/规则</p>
+          </div>
+        </div>
+        <div class="fork-opt" onclick="doFork('inspect')">
+          <div class="fo-icon">🔍</div>
+          <div class="fo-text">
+            <h4>查看源码</h4>
+            <p>看看这个游戏是怎么做的，学习创作思路</p>
+          </div>
+        </div>
+      </div>
+      <div class="fork-note">💡 Fork 后你将拥有独立副本，原作者会收到通知并获得致敬标记</div>
+      <div class="fork-cancel" onclick="closeFork()">取消</div>
+    </div>
+  </div>
+
+  <!-- ===== 成就触发弹窗（击杀/胜利时触发从玩到创引导）===== -->
+  <div class="play2create-overlay" id="play2createOverlay" onclick="if(event.target===this)closePlay2Create()">
+    <div class="p2c-card">
+      <div class="p2c-badge">🏆 首杀达成！</div>
+      <h3>觉得好玩？试试自己改一个！</h3>
+      <p>你可以基于这个游戏快速创建自己的版本<br>AI 帮你完成大部分工作，只需描述你的想法</p>
+      <div class="p2c-actions">
+        <div class="p2c-btn p2c-primary" onclick="doFork('remix');closePlay2Create()">⚡ Fork 二创</div>
+        <div class="p2c-btn p2c-secondary" onclick="closePlay2Create()">继续游戏</div>
+      </div>
+      <div class="p2c-dismiss" onclick="closePlay2Create();dismissPlay2Create()">不再提醒</div>
+    </div>
   </div>
 
   <!-- WeChat Entry Flow -->
@@ -703,6 +798,52 @@ function showToast(icon, msg, sub) {
 function toggleView() { showToast('👁', '切换视角', '俯视 / 跟随'); }
 function toggleMic() { showToast('🎤', '语音已切换', ''); }
 function toggleSound() { showToast('🔊', '音效已切换', ''); }
+
+// === Fork / 二创系统 ===
+function openForkPanel() {
+  document.getElementById('forkOverlay').classList.add('show');
+}
+function closeFork() {
+  document.getElementById('forkOverlay').classList.remove('show');
+}
+function doFork(type) {
+  closeFork();
+  if(type === 'full') {
+    showToast('⚡', 'Fork 成功！', '正在跳转到创作平台...');
+    setTimeout(() => { location.href = 'pc-vibe.html'; }, 1500);
+  } else if(type === 'remix') {
+    showToast('🎨', 'Remix 模式启动', '正在打开 AI 创作助手...');
+    setTimeout(() => { location.href = 'pc-vibe.html'; }, 1500);
+  } else if(type === 'inspect') {
+    showToast('🔍', '查看源码', '正在加载游戏源码...');
+    setTimeout(() => { location.href = 'pc-vibe.html'; }, 1500);
+  }
+}
+
+// === 从玩到创（Play-to-Create）触发系统 ===
+let play2createDismissed = false;
+let killCount = 0;
+
+function triggerPlay2Create() {
+  if(play2createDismissed) return;
+  document.getElementById('play2createOverlay').classList.add('show');
+}
+function closePlay2Create() {
+  document.getElementById('play2createOverlay').classList.remove('show');
+}
+function dismissPlay2Create() {
+  play2createDismissed = true;
+}
+
+// 模拟游戏事件触发"从玩到创"提示
+// 当玩家点击射击按钮时模拟击杀
+document.querySelector('.btn-shoot').addEventListener('click', function() {
+  killCount++;
+  if(killCount === 3 && !play2createDismissed) {
+    // 第3次射击后触发从玩到创引导
+    setTimeout(triggerPlay2Create, 800);
+  }
+});
 
 // === WeChat Entry — 优化总链路 ≤5s (卡片点击→过渡0.8s→加载1.2s→直接进入游戏) ===
 function simWxEntry() {
