@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PC端 - 发布与分享流程</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0d0d14;color:#fff;min-height:100vh;}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;}
+.topbar{height:44px;background:#0a0a10;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;padding:0 16px;gap:12px;}
+.topbar .back{color:rgba(255,255,255,.5);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:4px;transition:color .2s;}
+.topbar .back:hover{color:#fff;}
+.topbar .title{font-size:13px;font-weight:600;color:#fff;}
+
+.container{max-width:800px;margin:0 auto;padding:40px 24px;}
+h1{font-size:24px;font-weight:700;margin-bottom:8px;}
+.sub{font-size:13px;color:rgba(255,255,255,.4);margin-bottom:36px;}
+
+/* Timeline */
+.timeline{position:relative;padding-left:32px;}
+.timeline::before{content:'';position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:rgba(255,255,255,.08);}
+.tl-item{position:relative;margin-bottom:28px;animation:fadeUp .4s ease both;}
+.tl-item:nth-child(2){animation-delay:.1s;}
+.tl-item:nth-child(3){animation-delay:.2s;}
+.tl-item:nth-child(4){animation-delay:.3s;}
+.tl-item:nth-child(5){animation-delay:.4s;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.tl-dot{position:absolute;left:-32px;top:4px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;z-index:1;}
+.tl-dot.done{background:#4ade80;color:#000;}
+.tl-dot.current{background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;box-shadow:0 0 16px rgba(108,92,231,.5);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 16px rgba(108,92,231,.5);}50%{box-shadow:0 0 24px rgba(108,92,231,.8);}}
+.tl-dot.pending{background:rgba(255,255,255,.1);color:rgba(255,255,255,.3);}
+.tl-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px 20px;}
+.tl-card h3{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+.tl-card p{font-size:12px;color:rgba(255,255,255,.4);line-height:1.6;}
+.tl-card .badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:500;}
+.badge-done{background:rgba(74,222,128,.15);color:#4ade80;}
+.badge-ing{background:rgba(168,85,247,.15);color:#a78bfa;}
+.badge-wait{background:rgba(255,255,255,.05);color:rgba(255,255,255,.3);}
+
+/* Share card mock */
+.share-mock{margin-top:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center;max-width:360px;}
+.share-mock .thumb{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,#1a1a2e,#0f3460);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.share-mock .info h4{font-size:12px;font-weight:600;margin-bottom:2px;}
+.share-mock .info p{font-size:10px;color:rgba(255,255,255,.35);}
+.share-mock .wx{color:#4ade80;font-size:10px;margin-top:4px;}
+
+/* Action */
+.actions{margin-top:36px;display:flex;gap:10px;}
+.btn-main{padding:10px 24px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(135deg,#6c5ce7,#a855f7);transition:all .2s;}
+.btn-main:hover{box-shadow:0 4px 16px rgba(108,92,231,.4);}
+.btn-sec{padding:10px 24px;border-radius:12px;font-size:13px;font-weight:500;color:rgba(255,255,255,.6);background:rgba(255,255,255,.06);transition:all .2s;}
+.btn-sec:hover{background:rgba(255,255,255,.1);}
+
+/* Success animation */
+.success-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:100;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.success-overlay.show{display:flex;}
+.success-overlay .big{font-size:64px;animation:popIn .5s ease;}
+@keyframes popIn{from{transform:scale(0);}50%{transform:scale(1.2);}to{transform:scale(1);}}
+.success-overlay h2{font-size:22px;font-weight:700;}
+.success-overlay p{font-size:13px;color:rgba(255,255,255,.5);text-align:center;line-height:1.6;}
+.success-overlay .btn-main{margin-top:12px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="back">← 返回</a>
+  <span class="title">🚀 发布与分享流程</span>
+</div>
+
+<div class="container">
+  <h1>发布你的游戏</h1>
+  <p class="sub">完成创作后，将游戏发布到移动端小程序，让更多玩家体验</p>
+
+  <div class="timeline">
+    <!-- Step 1 -->
+    <div class="tl-item">
+      <div class="tl-dot done">✓</div>
+      <div class="tl-card">
+        <h3>游戏创作完成 <span class="badge badge-done">已完成</span></h3>
+        <p>通过 Vibe Coding 对话式创作，游戏已生成并调试完毕。<br>游戏类型：FPS 射击 · 城市废墟场景 · 支持多人对战</p>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="tl-item">
+      <div class="tl-dot done">✓</div>
+      <div class="tl-card">
+        <h3>分享好友试玩 <span class="badge badge-done">已完成</span></h3>
+        <p>已生成微信试玩链接，好友可直接点击进入游戏体验</p>
+        <div class="share-mock">
+          <div class="thumb">🎮</div>
+          <div class="info">
+            <h4>城市废墟FPS对战</h4>
+            <p>快来试玩我做的新游戏！</p>
+            <div class="wx">🟢 微信小程序</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="tl-item">
+      <div class="tl-dot current" id="dot3">3</div>
+      <div class="tl-card">
+        <h3>提交审核 <span class="badge badge-ing" id="badge3">审核中</span></h3>
+        <p>游戏已提交至平台审核，审核内容包括：<br>✦ 内容合规检查 &nbsp; ✦ 性能基准测试 &nbsp; ✦ 玩法体验评估<br><br>预计审核时间：1-2 个工作日</p>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="tl-item">
+      <div class="tl-dot pending" id="dot4">4</div>
+      <div class="tl-card">
+        <h3>发布上线 <span class="badge badge-wait" id="badge4">待审核通过</span></h3>
+        <p>审核通过后，游戏将同时发布到：<br>📱 微信小游戏（轻舟）<br>⭐ 星世界平台</p>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="tl-item">
+      <div class="tl-dot pending" id="dot5">5</div>
+      <div class="tl-card">
+        <h3>玩家可游玩 <span class="badge badge-wait" id="badge5">等待上线</span></h3>
+        <p>上线后，玩家通过以下方式进入游戏：<br>🔍 平台推荐与搜索 &nbsp; 💬 微信分享卡片 &nbsp; 📲 直接进入游玩<br><br>你将获得：玩家数据反馈 · 内购/广告分成 · 创作者激励</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-main" onclick="simReview()">⏩ 模拟审核通过</button>
+    <button class="btn-sec" onclick="location.href='pc-vibe.html'">← 返回编辑器</button>
+    <button class="btn-sec" onclick="location.href='mobile-game.html'">📱 查看移动端效果</button>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="success-overlay" id="successOverlay">
+  <div class="big">🎉</div>
+  <h2>游戏已成功上线！</h2>
+  <p>你的游戏「城市废墟FPS对战」已在微信小游戏和星世界上线<br>玩家现在可以开始游玩了</p>
+  <button class="btn-main" onclick="location.href='mobile-game.html'">📱 前往移动端体验</button>
+</div>
+
+<script>
+function simReview() {
+  // Step 3 done
+  document.getElementById('dot3').className = 'tl-dot done';
+  document.getElementById('dot3').textContent = '✓';
+  document.getElementById('badge3').className = 'badge badge-done';
+  document.getElementById('badge3').textContent = '已通过';
+
+  setTimeout(() => {
+    // Step 4 done
+    document.getElementById('dot4').className = 'tl-dot done';
+    document.getElementById('dot4').textContent = '✓';
+    document.getElementById('badge4').className = 'badge badge-done';
+    document.getElementById('badge4').textContent = '已上线';
+  }, 600);
+
+  setTimeout(() => {
+    // Step 5 done
+    document.getElementById('dot5').className = 'tl-dot done';
+    document.getElementById('dot5').textContent = '✓';
+    document.getElementById('badge5').className = 'badge badge-done';
+    document.getElementById('badge5').textContent = '已上线';
+  }, 1200);
+
+  setTimeout(() => {
+    document.getElementById('successOverlay').classList.add('show');
+  }, 1800);
+}
+</script>
+
+</body>
+</html>
